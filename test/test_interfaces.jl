@@ -27,10 +27,10 @@ directed_graphs = IGraph[
 all_graphs = vcat(undirected_graphs, directed_graphs)
 
 # Test the mandatory part of the AbstractGraph interface
-@test Interfaces.test(AbstractGraphInterface, IGraph, all_graphs; show=false)
+@implements AbstractGraphInterface{(:mutation)} IGraph all_graphs
 
-# Test the optional mutation interface
-@test Interfaces.test(AbstractGraphInterface{(:mutation,)}, IGraph, all_graphs; show=false)
+@test Interfaces.test(AbstractGraphInterface, IGraph; show=false)
+@test Interfaces.test(AbstractGraphInterface{(:mutation)}, IGraph; show=false)
 
 @testset "consistency" begin
     for g in undirected_graphs
