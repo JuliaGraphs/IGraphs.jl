@@ -1,5 +1,12 @@
 # News
 
+## unreleased
+
+- Add `IGraphAlg` implementations for centrality, connectivity, modularity, radius, diameter, and graph isomorphism using igraph's C routines.
+- Expose igraph's Leiden community detection and modularity matrix routines directly, with graph conversion, validation, and tests.
+- Add optional `GraphsMatching` and `GraphsOptim` integrations for bipartite matching, maximum-weight clique, minimum vertex cover, and shortest paths.
+- Extend algorithm dispatch to generic undirected `AbstractGraph` inputs and validate direct `IGraph` inputs consistently.
+
 ## v1.0.0 - 2025-09-25
 
 - Update the underlying igraph C library to v1.0.0.
