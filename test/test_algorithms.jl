@@ -93,7 +93,7 @@ end
     leiden = community_leiden(g)
     @test length(leiden.membership) == nv(g)
     @test leiden.n_communities == length(unique(leiden.membership))
-    @test all(1 .<= leiden.membership .<= leiden.n_communities)
+    @test all(v -> 1 <= v <= leiden.n_communities, leiden.membership)
     @test isfinite(leiden.quality)
 
     matrix = modularity_matrix(g)
