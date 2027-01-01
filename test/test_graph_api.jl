@@ -11,6 +11,17 @@
         @test nv(ig) == nv(ug)
         @test ne(ig) == ne(ug)
         @test Set(edges(SimpleGraph(ig))) == Set(edges(ug))
+        @test has_edge(ig, 1, 5)
+        @test has_edge(ig, 5, 1)
+        @test has_edge(ig, Graphs.SimpleEdge(1, 5))
+        @test !has_edge(ig, 1, 4)
+        for (s, d) in ((0, 1), (1, 0), (1, 6), (6, 1), (-1, 2))
+            @test !has_edge(ig, s, d)
+        end
+        @test all(
+            has_edge(ig, s, d) == has_edge(ug, s, d)
+            for s in 1:nv(ug), d in 1:nv(ug)
+        )
 
         dg = path_digraph(4)
         idg = IGraph(dg)
