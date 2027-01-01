@@ -8,8 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Actions Repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: Check spelling
-        uses: crate-ci/typos@master
+        uses: crate-ci/typos@v1.54.0
         with:
             config: .typos.toml
