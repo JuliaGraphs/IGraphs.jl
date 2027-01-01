@@ -90,31 +90,31 @@ end
 @testset "native Leiden and modularity matrix" begin
     g = cycle_graph(8)
 
-    leiden = community_leiden(g)
+    leiden = IGraphs.community_leiden(g)
     @test length(leiden.membership) == nv(g)
     @test leiden.n_communities == length(unique(leiden.membership))
     @test all(v -> 1 <= v <= leiden.n_communities, leiden.membership)
     @test isfinite(leiden.quality)
 
-    matrix = modularity_matrix(g)
+    matrix = IGraphs.modularity_matrix(g)
     @test size(matrix) == (nv(g), nv(g))
     @test all(isfinite, matrix)
     @test matrix ≈ matrix'
 
-    directed_matrix = modularity_matrix(path_digraph(4))
+    directed_matrix = IGraphs.modularity_matrix(path_digraph(4))
     @test size(directed_matrix) == (4, 4)
     @test all(isfinite, directed_matrix)
 
-    weighted = modularity_matrix(g; weights=ones(ne(g)), resolution=0.8)
+    weighted = IGraphs.modularity_matrix(g; weights=ones(ne(g)), resolution=0.8)
     @test size(weighted) == size(matrix)
 
-    @test_throws ArgumentError community_leiden(path_digraph(4))
-    @test_throws ArgumentError community_leiden(g; resolution=0)
-    @test_throws ArgumentError community_leiden(g; beta=-1)
-    @test_throws ArgumentError community_leiden(g; n_iterations=0)
-    @test_throws DimensionMismatch community_leiden(g; weights=ones(ne(g) + 1))
-    @test_throws ArgumentError community_leiden(g; weights=fill(-1.0, ne(g)))
-    @test_throws DimensionMismatch modularity_matrix(g; weights=ones(ne(g) + 1))
-    @test_throws ArgumentError modularity_matrix(g; resolution=0)
-    @test_throws ArgumentError modularity_matrix(g; weights=fill(Inf, ne(g)))
+    @test_throws ArgumentError IGraphs.community_leiden(path_digraph(4))
+    @test_throws ArgumentError IGraphs.community_leiden(g; resolution=0)
+    @test_throws ArgumentError IGraphs.community_leiden(g; beta=-1)
+    @test_throws ArgumentError IGraphs.community_leiden(g; n_iterations=0)
+    @test_throws DimensionMismatch IGraphs.community_leiden(g; weights=ones(ne(g) + 1))
+    @test_throws ArgumentError IGraphs.community_leiden(g; weights=fill(-1.0, ne(g)))
+    @test_throws DimensionMismatch IGraphs.modularity_matrix(g; weights=ones(ne(g) + 1))
+    @test_throws ArgumentError IGraphs.modularity_matrix(g; resolution=0)
+    @test_throws ArgumentError IGraphs.modularity_matrix(g; weights=fill(Inf, ne(g)))
 end
