@@ -201,3 +201,32 @@ is_connected(g::IGraphCompatible, ::IGraphAlg) =
 
 is_weakly_connected(g::IGraphCompatible, ::IGraphAlg) =
     is_connected(g, IGraphAlg())
+
+# Graphs.jl declares this API separately because the implementation lives in
+# the optional IGraphs package. Keep this extension loadable before that
+# Graphs.jl release as well.
+if isdefined(Graphs, :harmonic_centrality)
+    @eval import Graphs: harmonic_centrality
+    @eval export harmonic_centrality
+
+    @eval function harmonic_centrality(
+        g::IGraphCompatible,
+        ::IGraphAlg;
+        normalize=true,
+    )
+        ig = _as_igraph(g)
+        scores = IGVectorFloat()
+        _with_all_vertices() do vids
+            code = LibIGraph.igraph_harmonic_centrality(
+                ig.objref,
+                scores.objref,
+                vids,
+                LibIGraph.IGRAPH_ALL,
+                C_NULL,
+                normalize,
+            )
+            _check_igraph_algorithm_error(code, "harmonic centrality")
+        end
+        return Vector(scores)
+    end
+end
