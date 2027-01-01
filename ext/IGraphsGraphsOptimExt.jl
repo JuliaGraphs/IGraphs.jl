@@ -48,7 +48,7 @@ function maximum_weight_clique(
 
     Graphs.nv(g) == 0 && return Int[]
     cliques = IGraphs.IGVectorIntList()
-    IGraphs.LibIGraph.maximal_cliques(ig, cliques, 1, 0, 0)
+    IGraphs.LibIGraph.maximal_cliques(ig, cliques, 1, 0, -1)
 
     best_clique = Int[]
     best_weight = 0.0
