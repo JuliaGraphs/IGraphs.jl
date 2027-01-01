@@ -52,3 +52,35 @@ vertex or edge relation callbacks.
 
 The Graphs.jl methods remain available and unchanged. The IGraphAlg selector
 opts into the igraph implementation explicitly.
+
+## Optional ecosystem integrations
+
+When the corresponding package is loaded, IGraphs adds optional methods that
+use igraph for selected GraphsMatching and GraphsOptim operations.
+
+### GraphsMatching
+
+For undirected bipartite graphs:
+
+```julia
+using GraphsMatching
+result = GraphsMatching.maximum_weight_matching(g, IGraphAlg())
+result.weight
+result.mate
+```
+
+This method uses igraph's maximum bipartite matching implementation. It rejects
+non-bipartite graphs and requires finite, non-negative edge weights.
+
+### GraphsOptim
+
+The optional extension provides igraph-backed methods for:
+
+- maximum-weight clique, using maximal-clique enumeration;
+- minimum vertex cover, using a maximum independent vertex set;
+- weighted shortest path, using Dijkstra.
+
+These methods currently require undirected simple graphs. The clique method is
+exact, but maximal-clique enumeration can be expensive on graphs with many
+maximal cliques. The shortest-path method requires symmetric, finite,
+non-negative edge costs.
