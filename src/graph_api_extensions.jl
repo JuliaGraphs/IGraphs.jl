@@ -1,6 +1,4 @@
-# Explicit import/export of the functions
-# that are getting new methods,
-# so that `igraphalg_methods` can pick them up.
+# Explicit import/export of the functions that have IGraphAlg dispatch.
 import Graphs: diameter, radius, pagerank, betweenness_centrality,
     core_number, closeness_centrality, eigenvector_centrality, modularity,
     connected_components, strongly_connected_components
@@ -13,121 +11,167 @@ export diameter, radius, has_isomorph, pagerank, betweenness_centrality,
 
 struct IGraphAlg end
 
-"""Lists all functions for which an IGraphAlg method is defined"""
+"""Lists all functions for which an IGraphAlg method is defined."""
 function igraphalg_methods()
-    filter(names(@__MODULE__)) do s
-        f = getproperty(@__MODULE__, s)
+    filter(names(@__MODULE__)) do name
+        f = getproperty(@__MODULE__, name)
         f isa Function || return false
-        any(methods(f)) do m
-            sig = m.sig isa UnionAll ? m.sig.body : m.sig
+        any(methods(f)) do method
+            sig = method.sig isa UnionAll ? method.sig.body : method.sig
             any(t -> t isa Type && t <: IGraphAlg, sig.parameters)
         end
     end
 end
 
-function diameter(g, ::IGraphAlg)
+function _check_igraph_result(code, operation)
+    code == 0 || error("igraph $operation failed with error code $code")
+    return nothing
+end
+
+function diameter(g::Graphs.AbstractSimpleGraph, ::IGraphAlg)
     return LibIGraph.diameter(IGraph(g), IGNull(), IGNull(), IGNull(), false, false)[1]
 end
 
-function radius(g, ::IGraphAlg)
+function radius(g::Graphs.AbstractSimpleGraph, ::IGraphAlg)
     return LibIGraph.radius(IGraph(g), IGNull(), LibIGraph.IGRAPH_ALL)[1]
 end
 
-function has_isomorph(g1, g2, ::IGraphAlg)
+function has_isomorph(g1::Graphs.AbstractSimpleGraph, g2::Graphs.AbstractSimpleGraph, ::IGraphAlg)
     return LibIGraph.isomorphic(IGraph(g1), IGraph(g2))[1]
 end
 
-function pagerank(g::Graphs.AbstractGraph{U}, ::IGraphAlg; damping=0.85) where U<:Integer
+function _igraph_pagerank(g::Graphs.AbstractSimpleGraph, α::Real)
+    0 <= α <= 1 || throw(ArgumentError("PageRank damping factor must be between 0 and 1"))
     ig = IGraph(g)
-    res = IGVectorFloat()
-    val = Ref{Float64}()
-    err = LibIGraph.igraph_pagerank(ig.objref[], LibIGraph.IGRAPH_PAGERANK_ALGO_PRPACK, res.objref[], val, LibIGraph.igraph_vss_all(), Graphs.is_directed(g), damping, C_NULL, C_NULL)
-    if err != 0
-        error("igraph_pagerank failed with code $err")
+    scores = IGVectorFloat()
+    eigenvalue = Ref{LibIGraph.igraph_real_t}(0.0)
+    code = LibIGraph.igraph_pagerank(
+        ig.objref,
+        C_NULL,
+        scores.objref,
+        eigenvalue,
+        Float64(α),
+        Graphs.is_directed(g),
+        LibIGraph.igraph_vss_all(),
+        LibIGraph.IGRAPH_PAGERANK_ALGO_PRPACK,
+        C_NULL,
+    )
+    _check_igraph_result(code, "pagerank")
+    return collect(scores)
+end
+
+pagerank(g::Graphs.AbstractSimpleGraph, ::IGraphAlg; α=0.85) = _igraph_pagerank(g, α)
+pagerank(g::Graphs.AbstractSimpleGraph, α::Real, ::IGraphAlg) = _igraph_pagerank(g, α)
+
+function betweenness_centrality(
+    g::Graphs.AbstractSimpleGraph,
+    ::IGraphAlg;
+    normalize=true,
+    endpoints=false,
+)
+    endpoints && throw(ArgumentError("igraph betweenness does not implement endpoints=true"))
+    ig = IGraph(g)
+    scores = IGVectorFloat()
+    code = LibIGraph.igraph_betweenness(
+        ig.objref,
+        C_NULL,
+        scores.objref,
+        LibIGraph.igraph_vss_all(),
+        Graphs.is_directed(g),
+        normalize,
+    )
+    _check_igraph_result(code, "betweenness")
+    return collect(scores)
+end
+
+function core_number(g::Graphs.AbstractSimpleGraph, ::IGraphAlg)
+    ig = IGraph(g)
+    scores = IGVectorInt()
+    mode = Graphs.is_directed(g) ? LibIGraph.IGRAPH_OUT : LibIGraph.IGRAPH_ALL
+    code = LibIGraph.igraph_coreness(ig.objref, scores.objref, mode)
+    _check_igraph_result(code, "coreness")
+    return collect(scores)
+end
+
+function closeness_centrality(g::Graphs.AbstractSimpleGraph, ::IGraphAlg; normalize=true)
+    ig = IGraph(g)
+    scores = IGVectorFloat()
+    mode = Graphs.is_directed(g) ? LibIGraph.IGRAPH_OUT : LibIGraph.IGRAPH_ALL
+    code = LibIGraph.igraph_closeness(
+        ig.objref,
+        scores.objref,
+        C_NULL,
+        C_NULL,
+        LibIGraph.igraph_vss_all(),
+        mode,
+        C_NULL,
+        normalize,
+    )
+    _check_igraph_result(code, "closeness")
+    return collect(scores)
+end
+
+function eigenvector_centrality(g::Graphs.AbstractSimpleGraph, ::IGraphAlg)
+    ig = IGraph(g)
+    scores = IGVectorFloat()
+    eigenvalue = Ref{LibIGraph.igraph_real_t}(0.0)
+    mode = Graphs.is_directed(g) ? LibIGraph.IGRAPH_OUT : LibIGraph.IGRAPH_ALL
+    code = LibIGraph.igraph_eigenvector_centrality(
+        ig.objref, scores.objref, eigenvalue, mode, C_NULL, C_NULL
+    )
+    _check_igraph_result(code, "eigenvector centrality")
+    return abs.(collect(scores))
+end
+
+function modularity(
+    g::Graphs.AbstractSimpleGraph,
+    communities::AbstractVector{<:Integer},
+    ::IGraphAlg;
+    γ=1.0,
+)
+    length(communities) == Graphs.nv(g) ||
+        throw(DimensionMismatch("one community label is required for each vertex"))
+    γ > 0 || throw(ArgumentError("modularity resolution γ must be positive"))
+
+    # igraph expects compact, zero-based membership labels. Map arbitrary
+    # integer labels without changing which vertices belong to each group.
+    labels = Dict{Int,Int}()
+    membership_values = Int[]
+    sizehint!(membership_values, length(communities))
+    for label in communities
+        key = Int(label)
+        push!(membership_values, get!(labels, key, length(labels)))
     end
-    sz = LibIGraph.vector_size(res)
-    return [LibIGraph.vector_get(res, i-1) for i in 1:sz]
-end
 
-function betweenness_centrality(g::Graphs.AbstractGraph, ::IGraphAlg)
     ig = IGraph(g)
-    res = IGVectorFloat()
-    err = LibIGraph.igraph_betweenness(ig.objref[], C_NULL, res.objref[], LibIGraph.igraph_vss_all(), Graphs.is_directed(g), false)
-    if err != 0
-        error("igraph_betweenness failed with code $err")
-    end
-    sz = LibIGraph.vector_size(res)
-    return [LibIGraph.vector_get(res, i-1) for i in 1:sz]
+    membership = IGVectorInt(membership_values)
+    result = Ref{LibIGraph.igraph_real_t}(0.0)
+    code = LibIGraph.igraph_modularity(
+        ig.objref, membership.objref, C_NULL, Float64(γ), Graphs.is_directed(g), result
+    )
+    _check_igraph_result(code, "modularity")
+    return result[]
 end
 
-
-function core_number(g::Graphs.AbstractGraph, ::IGraphAlg)
-    ig = IGraph(g)
-    res = IGVectorInt()
-    mode = Graphs.is_directed(g) ? LibIGraph.IGRAPH_OUT : LibIGraph.IGRAPH_ALL
-    LibIGraph.igraph_coreness(ig.objref, res.objref, mode)
-    return collect(res)
-end
-
-function closeness_centrality(g::Graphs.AbstractGraph, ::IGraphAlg)
-    ig = IGraph(g)
-    res = IGVectorFloat()
-    mode = Graphs.is_directed(g) ? LibIGraph.IGRAPH_OUT : LibIGraph.IGRAPH_ALL
-    # reachable_count and all_reachable can be NULL if not needed
-    LibIGraph.igraph_closeness(ig.objref, res.objref, C_NULL, C_NULL, 
-        LibIGraph.igraph_vss_all(), 
-        mode, C_NULL, true)
-    return collect(res)
-end
-
-function eigenvector_centrality(g::Graphs.AbstractGraph, ::IGraphAlg)
-    ig = IGraph(g)
-    res = IGVectorFloat()
-    mode = Graphs.is_directed(g) ? LibIGraph.IGRAPH_OUT : LibIGraph.IGRAPH_ALL
-    val = Ref{Float64}(0.0)
-    LibIGraph.igraph_eigenvector_centrality(ig.objref, res.objref, val, mode, C_NULL, C_NULL)
-    return collect(res)
-end
-
-function modularity(g::Graphs.AbstractGraph, c::AbstractVector{<:Integer}, ::IGraphAlg)
-    ig = IGraph(g)
-    membership = IGVectorInt([Int(x-1) for x in c])
-    res = Ref{Float64}(0.0)
-    LibIGraph.igraph_modularity(ig.objref, membership.objref, C_NULL, 1.0, Graphs.is_directed(g), res)
-    return res[]
-end
-
-function connected_components(g::Graphs.AbstractGraph, ::IGraphAlg)
+function _igraph_components(g::Graphs.AbstractSimpleGraph, mode)
     ig = IGraph(g)
     membership = IGVectorInt()
-    csize = IGVectorInt()
-    no = Ref{LibIGraph.igraph_int_t}(0)
-    LibIGraph.igraph_connected_components(ig.objref, membership.objref, csize.objref, no, LibIGraph.IGRAPH_WEAK)
-    
-    n_comp = Int(no[])
-    mem = collect(membership)
-    comps = [Int[] for _ in 1:n_comp]
-    for (i, m_val) in enumerate(mem)
-        push!(comps[m_val + 1], i)
+    component_sizes = IGVectorInt()
+    component_count = Ref{LibIGraph.igraph_int_t}(0)
+    code = LibIGraph.igraph_connected_components(
+        ig.objref, membership.objref, component_sizes.objref, component_count, mode
+    )
+    _check_igraph_result(code, "connected components")
+
+    components = [Int[] for _ in 1:Int(component_count[])]
+    for (vertex, label) in enumerate(collect(membership))
+        push!(components[Int(label) + 1], vertex)
     end
-    return comps
+    return components
 end
 
-function strongly_connected_components(g::Graphs.AbstractGraph, ::IGraphAlg)
-    ig = IGraph(g)
-    membership = IGVectorInt()
-    csize = IGVectorInt()
-    no = Ref{LibIGraph.igraph_int_t}(0)
-    LibIGraph.igraph_connected_components(ig.objref, membership.objref, csize.objref, no, LibIGraph.IGRAPH_STRONG)
-    
-    n_comp = Int(no[])
-    mem = collect(membership)
-    comps = [Int[] for _ in 1:n_comp]
-    for (i, m_val) in enumerate(mem)
-        push!(comps[m_val + 1], i)
-    end
-    return comps
-end
+connected_components(g::Graphs.AbstractSimpleGraph, ::IGraphAlg) =
+    _igraph_components(g, LibIGraph.IGRAPH_WEAK)
 
-
-
+strongly_connected_components(g::Graphs.AbstractSimpleGraph, ::IGraphAlg) =
+    _igraph_components(g, LibIGraph.IGRAPH_STRONG)
