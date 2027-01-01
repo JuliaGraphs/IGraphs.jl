@@ -20,6 +20,10 @@ algorithms are listed by igraphalg_methods().
 """
 struct IGraphAlg end
 
+const IGraphCompatible = Union{IGraph, Graphs.AbstractSimpleGraph}
+_as_igraph(g::IGraph) = g
+_as_igraph(g::IGraphCompatible) = _as_igraph(g)
+
 """Lists all functions for which an IGraphAlg method is defined."""
 function igraphalg_methods()
     filter(names(@__MODULE__)) do name
@@ -32,31 +36,31 @@ function igraphalg_methods()
     end
 end
 
-function diameter(g::Graphs.AbstractSimpleGraph, ::IGraphAlg)
-    ig = IGraph(g)
+function diameter(g::IGraphCompatible, ::IGraphAlg)
+    ig = _as_igraph(g)
     value, = LibIGraph.diameter(
         ig, IGNull(), IGNull(), IGNull(), Graphs.is_directed(g), true
     )
     return round(Int, value)
 end
 
-function radius(g::Graphs.AbstractSimpleGraph, ::IGraphAlg)
-    ig = IGraph(g)
+function radius(g::IGraphCompatible, ::IGraphAlg)
+    ig = _as_igraph(g)
     mode = Graphs.is_directed(g) ? LibIGraph.IGRAPH_OUT : LibIGraph.IGRAPH_ALL
     value, = LibIGraph.radius(ig, IGNull(), mode)
     return round(Int, value)
 end
 
 function has_isomorph(
-    g1::Graphs.AbstractSimpleGraph,
-    g2::Graphs.AbstractSimpleGraph,
+    g1::IGraphCompatible,
+    g2::IGraphCompatible,
     ::IGraphAlg;
     vertex_relation=nothing,
     edge_relation=nothing,
 )
     (isnothing(vertex_relation) && isnothing(edge_relation)) ||
         throw(ArgumentError("igraph dispatch does not support vertex_relation or edge_relation"))
-    return LibIGraph.isomorphic(IGraph(g1), IGraph(g2))[1]
+    return LibIGraph.isomorphic(_as_igraph(g1), _as_igraph(g2))[1]
 end
 
 function _with_all_vertices(f, ig)
@@ -68,9 +72,9 @@ function _with_all_vertices(f, ig)
     end
 end
 
-function _igraph_pagerank(g::Graphs.AbstractSimpleGraph, α::Real)
+function _igraph_pagerank(g::IGraphCompatible, α::Real)
     0 <= α <= 1 || throw(ArgumentError("PageRank damping factor must be between 0 and 1"))
-    ig = IGraph(g)
+    ig = _as_igraph(g)
     scores = IGVectorFloat()
     eigenvalue = Ref{LibIGraph.igraph_real_t}(0.0)
     _with_all_vertices(ig) do vids
@@ -90,17 +94,17 @@ function _igraph_pagerank(g::Graphs.AbstractSimpleGraph, α::Real)
     return Vector(scores)
 end
 
-pagerank(g::Graphs.AbstractSimpleGraph, ::IGraphAlg; α=0.85) = _igraph_pagerank(g, α)
-pagerank(g::Graphs.AbstractSimpleGraph, α::Real, ::IGraphAlg) = _igraph_pagerank(g, α)
+pagerank(g::IGraphCompatible, ::IGraphAlg; α=0.85) = _igraph_pagerank(g, α)
+pagerank(g::IGraphCompatible, α::Real, ::IGraphAlg) = _igraph_pagerank(g, α)
 
 function betweenness_centrality(
-    g::Graphs.AbstractSimpleGraph,
+    g::IGraphCompatible,
     ::IGraphAlg;
     normalize=true,
     endpoints=false,
 )
     endpoints && throw(ArgumentError("igraph betweenness does not support endpoints=true"))
-    ig = IGraph(g)
+    ig = _as_igraph(g)
     scores = IGVectorFloat()
     _with_all_vertices(ig) do vids
         code = LibIGraph.igraph_betweenness(
@@ -116,20 +120,20 @@ function betweenness_centrality(
     return Vector(scores)
 end
 
-function core_number(g::Graphs.AbstractSimpleGraph, ::IGraphAlg)
+function core_number(g::IGraphCompatible, ::IGraphAlg)
     Graphs.has_self_loops(g) && throw(ArgumentError("graph must not have self-loops"))
-    ig = IGraph(g)
+    ig = _as_igraph(g)
     scores = IGVectorInt()
     LibIGraph.coreness(ig, scores, LibIGraph.IGRAPH_ALL)
     return Vector(scores)
 end
 
 function closeness_centrality(
-    g::Graphs.AbstractSimpleGraph,
+    g::IGraphCompatible,
     ::IGraphAlg;
     normalize=true,
 )
-    ig = IGraph(g)
+    ig = _as_igraph(g)
     scores = IGVectorFloat()
     _with_all_vertices(ig) do vids
         code = LibIGraph.igraph_closeness(
@@ -147,8 +151,8 @@ function closeness_centrality(
     return Vector(scores)
 end
 
-function eigenvector_centrality(g::Graphs.AbstractSimpleGraph, ::IGraphAlg)
-    ig = IGraph(g)
+function eigenvector_centrality(g::IGraphCompatible, ::IGraphAlg)
+    ig = _as_igraph(g)
     scores = IGVectorFloat()
     mode = Graphs.is_directed(g) ? LibIGraph.IGRAPH_OUT : LibIGraph.IGRAPH_ALL
     LibIGraph.eigenvector_centrality(ig, scores, mode, IGNull(), IGNull())
@@ -156,7 +160,7 @@ function eigenvector_centrality(g::Graphs.AbstractSimpleGraph, ::IGraphAlg)
 end
 
 function modularity(
-    g::Graphs.AbstractSimpleGraph,
+    g::IGraphCompatible,
     communities::AbstractVector{<:Integer},
     ::IGraphAlg;
     γ=1.0,
@@ -173,7 +177,7 @@ function modularity(
         push!(membership_values, get!(labels, key, length(labels)))
     end
 
-    ig = IGraph(g)
+    ig = _as_igraph(g)
     membership = IGVectorInt(membership_values)
     value, = LibIGraph.modularity(
         ig, membership, IGNull(), Float64(γ), Graphs.is_directed(g)
@@ -181,8 +185,8 @@ function modularity(
     return value
 end
 
-function _igraph_components(g::Graphs.AbstractSimpleGraph, mode)
-    ig = IGraph(g)
+function _igraph_components(g::IGraphCompatible, mode)
+    ig = _as_igraph(g)
     membership = IGVectorInt()
     component_sizes = IGVectorInt()
     component_count, = LibIGraph.connected_components(
@@ -196,20 +200,20 @@ function _igraph_components(g::Graphs.AbstractSimpleGraph, mode)
     return components
 end
 
-connected_components(g::Graphs.AbstractSimpleGraph, ::IGraphAlg) =
+connected_components(g::IGraphCompatible, ::IGraphAlg) =
     _igraph_components(g, LibIGraph.IGRAPH_WEAK)
 
-weakly_connected_components(g::Graphs.AbstractSimpleGraph, ::IGraphAlg) =
+weakly_connected_components(g::IGraphCompatible, ::IGraphAlg) =
     _igraph_components(g, LibIGraph.IGRAPH_WEAK)
 
-strongly_connected_components(g::Graphs.AbstractSimpleGraph, ::IGraphAlg) =
+strongly_connected_components(g::IGraphCompatible, ::IGraphAlg) =
     _igraph_components(g, LibIGraph.IGRAPH_STRONG)
 
-is_connected(g::Graphs.AbstractSimpleGraph, ::IGraphAlg) =
-    LibIGraph.is_connected(IGraph(g), LibIGraph.IGRAPH_WEAK)[1]
+is_connected(g::IGraphCompatible, ::IGraphAlg) =
+    LibIGraph.is_connected(_as_igraph(g), LibIGraph.IGRAPH_WEAK)[1]
 
-is_weakly_connected(g::Graphs.AbstractSimpleGraph, ::IGraphAlg) =
-    LibIGraph.is_connected(IGraph(g), LibIGraph.IGRAPH_WEAK)[1]
+is_weakly_connected(g::IGraphCompatible, ::IGraphAlg) =
+    LibIGraph.is_connected(_as_igraph(g), LibIGraph.IGRAPH_WEAK)[1]
 
-is_strongly_connected(g::Graphs.AbstractSimpleGraph, ::IGraphAlg) =
-    LibIGraph.is_connected(IGraph(g), LibIGraph.IGRAPH_STRONG)[1]
+is_strongly_connected(g::IGraphCompatible, ::IGraphAlg) =
+    LibIGraph.is_connected(_as_igraph(g), LibIGraph.IGRAPH_STRONG)[1]
