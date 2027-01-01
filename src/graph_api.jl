@@ -98,8 +98,8 @@ end
 function Graphs.rem_vertices!(g::IGraph, vertices::AbstractVector{<:Integer})
     all(v -> Graphs.has_vertex(g, v), vertices) || return false
     isempty(vertices) && return true
-    vids = unique(Int(v - 1) for v in vertices)
-    vint = IGVectorInt(collect(vids))
+    vids = unique([Int(v - 1) for v in vertices])
+    vint = IGVectorInt(vids)
     vs = Ref{LibIGraph.igraph_vs_t}()
     LibIGraph.igraph_vs_vector(vs, vint.objref) == 0 || return false
     return LibIGraph.igraph_delete_vertices(g.objref, vs[]) == 0
