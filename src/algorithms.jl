@@ -81,18 +81,28 @@ end
 
 function _to_igraph(g::Graphs.AbstractGraph)
     n = Graphs.nv(g)
-    simple = Graphs.is_directed(g) ? Graphs.SimpleDiGraph(n) : Graphs.SimpleGraph(n)
+    directed = Graphs.is_directed(g)
+    edge_data = Vector{LibIGraph.igraph_int_t}(undef, 2 * Graphs.ne(g))
+    i = 1
     for e in Graphs.edges(g)
-        Graphs.add_edge!(simple, Graphs.src(e), Graphs.dst(e))
+        edge_data[i] = Graphs.src(e) - 1
+        edge_data[i + 1] = Graphs.dst(e) - 1
+        i += 2
     end
-    return IGraph(simple)
+
+    c_edges = IGVectorInt(edge_data)
+    result = IGraph(_uninitialized=Val(true), directed=directed)
+    LibIGraph.create(result, c_edges, n, directed)
+    return result
 end
 
 function _algorithm_weights(g::IGraph, weights)
     isnothing(weights) && return IGNull()
+    weights isa AbstractVector{<:Real} ||
+        throw(ArgumentError("weights must be a vector of real edge weights"))
     length(weights) == Graphs.ne(g) ||
         throw(DimensionMismatch("one weight is required for each edge"))
-    all(w -> w isa Real && isfinite(w) && w >= 0, weights) ||
+    all(w -> isfinite(w) && w >= 0, weights) ||
         throw(ArgumentError("edge weights must be finite and non-negative"))
     return IGVectorFloat(Float64.(weights))
 end
