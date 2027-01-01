@@ -85,3 +85,13 @@ These methods currently require undirected simple graphs. The clique method is
 exact, but maximal-clique enumeration can be expensive on graphs with many
 maximal cliques. The shortest-path method requires symmetric, finite,
 non-negative edge costs.
+
+## Testing optional integrations
+
+The GraphsMatching and GraphsOptim extensions have an isolated test environment
+so they do not add these packages to the core IGraphs test dependencies. From
+the repository root, run:
+
+```sh
+julia --project=test/optional -e 'using Pkg; Pkg.develop(path="."); Pkg.instantiate(); include("test/optional/runtests.jl")'
+```
