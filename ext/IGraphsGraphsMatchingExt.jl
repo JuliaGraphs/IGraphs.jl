@@ -22,6 +22,13 @@ function maximum_weight_matching(
     length(partition) == Graphs.nv(g) ||
         throw(ArgumentError("igraph maximum matching requires a bipartite graph"))
     eps > 0 || throw(ArgumentError("eps must be positive"))
+    if isnothing(weights)
+        weights = zeros(Float64, Graphs.nv(g), Graphs.nv(g))
+        for e in Graphs.edges(g)
+            u, v = Graphs.src(e), Graphs.dst(e)
+            weights[u, v] = weights[v, u] = 1.0
+        end
+    end
     size(weights) == (Graphs.nv(g), Graphs.nv(g)) ||
         throw(DimensionMismatch("weight matrix must be nv(g) by nv(g)"))
 
