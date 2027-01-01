@@ -1,12 +1,12 @@
 # News
 
-## v1.1.0 - 2026-03-27
+## unreleased
 
-- Refactored `IGraph` into a parametric type `IGraph{Directed}` to ensure `is_directed(typeof(g)) == is_directed(g)`.
-- Full compliance with `Graphs.jl`'s `AbstractGraph` interface, verified via `GraphsInterfaceChecker.jl`.
-- Fixed `MethodError` in `connected_components` and `strongly_connected_components` by using correct `LibIGraph` enums.
-- Added `IGVectorPtr` support for low-level C bindings.
-- Improved internal constructor to handle uninitialized state more robustly.
+- Refactor `IGraph` into the parametric type `IGraph{Directed}` so directedness is available from the type.
+- Complete the `Graphs.jl` `AbstractGraph` interface with edge iteration, neighbor queries, degree queries, checked mutation, vertex and edge deletion, and graph metadata.
+- Add bulk conversion between Graphs.jl simple graphs and igraph, including directed graphs and self-loops.
+- Add `GraphsInterfaceChecker.jl` coverage for the graph interface.
+- Add `IGVectorPtr` support for low-level C bindings and harden uninitialized graph construction.
 
 ## v1.0.0 - 2025-09-25
 
