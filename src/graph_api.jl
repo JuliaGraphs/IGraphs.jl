@@ -147,27 +147,61 @@ Graphs.has_self_loops(g::IGraph) = LibIGraph.has_loop(g)
 Graphs.num_self_loops(g::IGraph) =
     count(e -> Graphs.src(e) == Graphs.dst(e), Graphs.edges(g))
 
-# Bulk conversion avoids one C allocation/call per edge in either direction.
-function Graphs.SimpleGraphs.SimpleGraph(g::IGraph{false})
-    result = Graphs.SimpleGraphs.SimpleGraph{Int}(Graphs.nv(g))
+# Read the edge list in one C call, then construct Graphs.jl adjacency
+# storage directly. This avoids one Julia/C mutation call per edge.
+function _igraph_edgelist(g::IGraph)
     edge_data = IGVectorInt()
     LibIGraph.get_edgelist(g, edge_data, false)
-    data = Vector(edge_data)
+    return Vector(edge_data)
+end
+
+function Graphs.SimpleGraphs.SimpleGraph(g::IGraph{false})
+    n = Graphs.nv(g)
+    fadjlist = [Int[] for _ in 1:n]
+    data = _igraph_edgelist(g)
+
     for i in 1:2:length(data)
-        Graphs.add_edge!(result, data[i] + 1, data[i + 1] + 1)
+        src = Int(data[i]) + 1
+        dst = Int(data[i + 1]) + 1
+        push!(fadjlist[src], dst)
+        src == dst || push!(fadjlist[dst], src)
     end
-    return result
+
+    loop_count = 0
+    for (v, neighbors) in enumerate(fadjlist)
+        sort!(neighbors)
+        unique!(neighbors)
+        loop_count += count(==(v), neighbors)
+    end
+
+    edge_count = (sum(length, fadjlist) + loop_count) ÷ 2
+    return Graphs.SimpleGraphs.SimpleGraph{Int}(edge_count, fadjlist)
 end
 
 function Graphs.SimpleGraphs.SimpleDiGraph(g::IGraph{true})
-    result = Graphs.SimpleGraphs.SimpleDiGraph{Int}(Graphs.nv(g))
-    edge_data = IGVectorInt()
-    LibIGraph.get_edgelist(g, edge_data, false)
-    data = Vector(edge_data)
+    n = Graphs.nv(g)
+    fadjlist = [Int[] for _ in 1:n]
+    badjlist = [Int[] for _ in 1:n]
+    data = _igraph_edgelist(g)
+
     for i in 1:2:length(data)
-        Graphs.add_edge!(result, data[i] + 1, data[i + 1] + 1)
+        src = Int(data[i]) + 1
+        dst = Int(data[i + 1]) + 1
+        push!(fadjlist[src], dst)
+        push!(badjlist[dst], src)
     end
-    return result
+
+    for neighbors in fadjlist
+        sort!(neighbors)
+        unique!(neighbors)
+    end
+    for neighbors in badjlist
+        sort!(neighbors)
+        unique!(neighbors)
+    end
+
+    edge_count = sum(length, fadjlist)
+    return Graphs.SimpleGraphs.SimpleDiGraph{Int}(edge_count, fadjlist, badjlist)
 end
 
 function IGraph(g::Graphs.AbstractSimpleGraph)
