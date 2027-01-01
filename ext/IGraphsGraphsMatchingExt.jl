@@ -44,7 +44,7 @@ function maximum_weight_matching(
     )
 
     mate = [v < 0 ? -1 : Int(v) + 1 for v in Vector(matching)]
-    count(!=(-1), mate) == matching_size ||
+    count(!=(-1), mate) == 2 * matching_size ||
         error("igraph returned an inconsistent matching vector")
     return GraphsMatching.MatchingResult(matching_weight, mate)
 end
