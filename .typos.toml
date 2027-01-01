@@ -1,2 +1,6 @@
+[default.extend-words]
+neis = "neis"
+eid = "eid"
+
 [files]
 extend-exclude = ["src/LibIGraph.jl"]
