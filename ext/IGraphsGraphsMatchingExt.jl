@@ -12,16 +12,18 @@ Use igraph's maximum bipartite matching implementation. The graph must be
 undirected and bipartite. The returned value is a GraphsMatching.MatchingResult.
 """
 function maximum_weight_matching(
-    g::Graphs.AbstractSimpleGraph,
+    g::Graphs.AbstractGraph,
     ::IGraphs.IGraphAlg,
     weights::Union{Nothing,AbstractMatrix{<:Real}}=nothing;
     eps::Real=1e-10,
 )
     Graphs.is_directed(g) && throw(ArgumentError("igraph matching requires an undirected graph"))
     partition = Graphs.bipartite_map(g)
-    length(partition) == Graphs.nv(g) ||
+    isnothing(partition) &&
         throw(ArgumentError("igraph maximum matching requires a bipartite graph"))
-    eps > 0 || throw(ArgumentError("eps must be positive"))
+    length(partition) == Graphs.nv(g) ||
+        throw(ArgumentError("Graphs.jl returned an invalid bipartition"))
+    isfinite(eps) && eps > 0 || throw(ArgumentError("eps must be finite and positive"))
     if isnothing(weights)
         weights = zeros(Float64, Graphs.nv(g), Graphs.nv(g))
         for e in Graphs.edges(g)
