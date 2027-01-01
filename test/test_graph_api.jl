@@ -73,6 +73,11 @@
         @test nv(g) == 3
         @test rem_vertices!(g, Int[]; keep_order=true) == [1, 2, 3]
         @test_throws ArgumentError rem_vertices!(g, [1, 10])
+
+        ordered = IGraph(path_graph(4))
+        @test rem_vertices!(ordered, [2]; keep_order=true) == [1, 3, 4]
+        @test nv(ordered) == 3
+        @test has_edge(ordered, 2, 3)
         @test_throws ArgumentError add_vertices!(g, -1)
     end
 
