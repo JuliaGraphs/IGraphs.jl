@@ -36,6 +36,6 @@ end
 
 if abspath(PROGRAM_FILE) == @__FILE__
     results = run(SUITE; verbose=true)
-    show(stdout, MIME("text/plain"), results)
+    show(stdout, MIME"text/plain"(), results)
     println()
 end
