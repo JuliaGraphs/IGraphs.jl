@@ -1,0 +1,54 @@
+# Using igraph algorithms
+
+IGraphs provides optional dispatch methods for selected Graphs.jl algorithms.
+Pass an IGraphAlg instance as the algorithm selector to run the igraph C
+implementation instead of the default Julia implementation.
+
+```julia
+using Graphs
+using IGraphs
+
+g = path_graph(20)
+
+diameter(g, IGraphAlg())
+radius(g, IGraphAlg())
+pagerank(g, IGraphAlg())
+betweenness_centrality(g, IGraphAlg())
+closeness_centrality(g, IGraphAlg())
+eigenvector_centrality(g, IGraphAlg())
+core_number(g, IGraphAlg())
+connected_components(g, IGraphAlg())
+```
+
+The selector accepts either a Graphs.jl simple graph or an existing IGraph.
+When given a Graphs.jl graph, IGraphs converts it before calling igraph.
+
+## Supported operations
+
+- diameter
+- radius
+- Graphs.Experimental.has_isomorph
+- pagerank
+- betweenness_centrality
+- closeness_centrality
+- eigenvector_centrality
+- core_number
+- modularity
+- connected_components
+- weakly_connected_components
+- is_connected
+- is_weakly_connected
+
+Use igraphalg_methods() to retrieve the list of functions with an IGraphAlg
+dispatch method.
+
+## Current limitations
+
+The current dispatch methods support unweighted, undirected simple graphs.
+Directed graph algorithm dispatch and weighted inputs are not supported yet.
+The igraph betweenness implementation does not support endpoints=true through
+this selector. Graph isomorphism dispatch does not currently accept custom
+vertex or edge relation callbacks.
+
+The Graphs.jl methods remain available and unchanged. The IGraphAlg selector
+opts into the igraph implementation explicitly.
