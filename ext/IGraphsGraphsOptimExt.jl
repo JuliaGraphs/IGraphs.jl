@@ -82,11 +82,21 @@ function min_vertex_cover(
     n = Graphs.nv(g)
     n == 0 && return Int[]
 
-    independence_number, = IGraphs.LibIGraph.independence_number(ig)
-    independent_sets = IGraphs.IGVectorIntList()
-    IGraphs.LibIGraph.independent_vertex_sets(
-        ig, independent_sets, independence_number, independence_number, 1
+    independence_number = Ref{IGraphs.LibIGraph.igraph_int_t}()
+    code = ccall(
+        (:igraph_independence_number, IGraphs.LibIGraph.libigraph),
+        IGraphs.LibIGraph.igraph_error_t,
+        (Ptr{IGraphs.LibIGraph.igraph_t}, Ptr{IGraphs.LibIGraph.igraph_int_t}),
+        ig.objref,
+        independence_number,
     )
+    IGraphs._check_igraph_algorithm_error(code, "independence number")
+
+    independent_sets = IGraphs.IGVectorIntList()
+    code = IGraphs.LibIGraph.igraph_independent_vertex_sets(
+        ig.objref, independent_sets.objref, independence_number[], independence_number[], 1
+    )
+    IGraphs._check_igraph_algorithm_error(code, "maximum independent set")
     sets = _vector_list_values(independent_sets)
     isempty(sets) && error("igraph did not return a maximum independent set")
     return setdiff(collect(1:n), only(sets))
