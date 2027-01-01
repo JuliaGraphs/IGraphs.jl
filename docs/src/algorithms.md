@@ -33,6 +33,11 @@ betweenness_centrality(g, IGraphAlg())
 Use `igraphalg_methods()` to inspect the algorithms with an `IGraphAlg`
 method in the installed version.
 
+```@docs
+IGraphs.IGraphAlg
+IGraphs.igraphalg_methods
+```
+
 ## Optional GraphsMatching and GraphsOptim integrations
 
 Install and load `GraphsMatching` or `GraphsOptim` alongside IGraphs.jl to
@@ -65,3 +70,8 @@ IGraphs also exposes the following algorithms directly, without an
 
 Leiden community detection currently requires an undirected graph; the
 modularity matrix implementation supports directed and undirected graphs.
+
+```@docs
+IGraphs.community_leiden
+IGraphs.modularity_matrix
+```
