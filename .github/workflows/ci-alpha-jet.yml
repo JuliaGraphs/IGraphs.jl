@@ -1,4 +1,4 @@
-name: CI-nightly
+name: Julia alpha and JET on stable
 on:
   push:
     branches: [master, main]
@@ -33,7 +33,7 @@ jobs:
             threads: 2
             jet: 'true'
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: julia-actions/install-juliaup@v3
         with:
           channel: ${{ matrix.version }}~${{ matrix.arch }}
@@ -44,7 +44,7 @@ jobs:
           JULIA_NUM_THREADS: ${{ matrix.threads }}
           JET_TEST: ${{ matrix.jet }}
       - uses: julia-actions/julia-processcoverage@v1
-      - uses: codecov/codecov-action@v5
+      - uses: codecov/codecov-action@v7
         with:
-          file: lcov.info
+          files: lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}

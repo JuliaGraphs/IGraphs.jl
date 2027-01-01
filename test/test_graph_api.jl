@@ -3,7 +3,7 @@
     using IGraphs
     using Test
 
-    @testset "directedness and conversion" begin
+    @testset "directedness and bulk conversion" begin
         ug = cycle_graph(5)
         ig = IGraph(ug)
         @test !is_directed(ig)
@@ -23,15 +23,24 @@
         @test outneighbors(idg, 3) == [4]
     end
 
-    @testset "simple graph mutation semantics" begin
+    @testset "queries and mutation" begin
         g = IGraph(3)
+        @test eltype(g) == Int
+        @test collect(vertices(g)) == [1, 2, 3]
         @test add_edge!(g, 1, 2)
         @test !add_edge!(g, 1, 2)
         @test !add_edge!(g, 0, 2)
         @test has_edge(g, 1, 2)
+        @test has_edge(g, 2, 1)
+        @test !has_edge(g, 1, 3)
+        @test degree(g, 1) == 1
+        @test outdegree(g, 1) == 1
+        @test indegree(g, 1) == 1
+        @test neighbors(g, 1) == [2]
+        @test all_neighbors(g, 1) == [2]
+
         @test rem_edge!(g, 1, 2)
         @test !rem_edge!(g, 1, 2)
-
         @test add_vertex!(g)
         @test nv(g) == 4
         @test add_vertices!(g, 2) == 2
@@ -55,5 +64,6 @@
         @test nv(copied) == nv(g)
         @test ne(copied) == ne(g)
         @test has_edge(copied, 1, 1)
+        @test has_self_loops(copied)
     end
 end
