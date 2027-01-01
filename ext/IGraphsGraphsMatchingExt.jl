@@ -38,13 +38,15 @@ function maximum_weight_matching(
     sizehint!(edge_weights, Graphs.ne(g))
     for e in Graphs.edges(g)
         u, v = Graphs.src(e), Graphs.dst(e)
-        weight = max(weights[u, v], weights[v, u])
+        isapprox(weights[u, v], weights[v, u]) ||
+            throw(ArgumentError("undirected matching weights must be symmetric"))
+        weight = weights[u, v]
         isfinite(weight) && weight >= 0 ||
             throw(ArgumentError("igraph matching requires finite, non-negative edge weights"))
         push!(edge_weights, Float64(weight))
     end
 
-    ig = IGraphs.IGraph(g)
+    ig = IGraphs._to_igraph(g)
     types = IGraphs.IGVectorBool(Vector{Bool}(partition .== 2))
     cweights = IGraphs.IGVectorFloat(edge_weights)
     matching = IGraphs.IGVectorInt()
