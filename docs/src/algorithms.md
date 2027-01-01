@@ -35,6 +35,7 @@ When given a Graphs.jl graph, IGraphs converts it before calling igraph.
 - core_number
 - modularity
 - connected_components
+- harmonic_centrality (available when Graphs.jl exposes the API)
 - weakly_connected_components
 - is_connected
 - is_weakly_connected
