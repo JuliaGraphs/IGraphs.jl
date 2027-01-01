@@ -31,6 +31,9 @@ using Test
     nonfinite = copy(weights)
     nonfinite[1, 2] = nonfinite[2, 1] = Inf
     @test_throws ArgumentError GraphsMatching.maximum_weight_matching(g, IGraphAlg(), nonfinite)
+    asymmetric = copy(weights)
+    asymmetric[1, 2] = 2.0
+    @test_throws ArgumentError GraphsMatching.maximum_weight_matching(g, IGraphAlg(), asymmetric)
     @test_throws ArgumentError GraphsMatching.maximum_weight_matching(
         SimpleDiGraph(4), IGraphAlg()
     )
@@ -88,6 +91,9 @@ end
     @test_throws ArgumentError GraphsOptim.maximum_weight_clique(
         g, IGraphAlg(); vertex_weights=[1.0, 2.0, Inf, 4.0]
     )
+    @test_throws ArgumentError GraphsOptim.maximum_weight_clique(
+        g, IGraphAlg(); vertex_weights=["a", "b", "c", "d"]
+    )
     @test_throws ArgumentError GraphsOptim.min_vertex_cover(g, IGraphAlg(); integer=false)
     @test_throws ArgumentError GraphsOptim.maximum_weight_clique(
         SimpleDiGraph(4), IGraphAlg()
@@ -106,6 +112,7 @@ end
 
     direct = IGraph(g)
     @test GraphsOptim.shortest_path(direct, 1, 4, costs, IGraphAlg()) == [1, 2, 3, 4]
+    @test GraphsOptim.shortest_path(g, Int32(1), Int32(4), costs, IGraphAlg()) == [1, 2, 3, 4]
     @test length(GraphsOptim.min_vertex_cover(direct, IGraphAlg())) == 2
     @test Set(GraphsOptim.maximum_weight_clique(
         IGraph(complete), IGraphAlg(); vertex_weights=[1.0, 2.0, 3.0, 4.0]
