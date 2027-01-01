@@ -117,12 +117,19 @@ function Graphs.rem_vertex!(g::IGraph, v::Integer)
     return true
 end
 
-function Graphs.rem_vertices!(g::IGraph, vertices::AbstractVector{<:Integer})
-    all(v -> Graphs.has_vertex(g, v), vertices) || return false
-    isempty(vertices) && return true
+function Graphs.rem_vertices!(
+    g::IGraph,
+    vertices::AbstractVector{<:Integer};
+    keep_order::Bool=false,
+)
+    n = Graphs.nv(g)
+    all(v -> 1 <= v <= n, vertices) ||
+        throw(ArgumentError("vertices to be removed must be in the range 1:nv(g)"))
 
-    ids = unique([Int(v - 1) for v in vertices])
-    cids = IGVectorInt(collect(ids))
+    remove = sort!(unique!(Int.(vertices)))
+    isempty(remove) && return collect(1:n)
+
+    cids = IGVectorInt(remove .- 1)
     selector = Ref{LibIGraph.igraph_vs_t}()
     _check_igraph_error(LibIGraph.igraph_vs_vector(selector, cids.objref), "create vertex selector")
     try
@@ -130,7 +137,11 @@ function Graphs.rem_vertices!(g::IGraph, vertices::AbstractVector{<:Integer})
     finally
         LibIGraph.igraph_vs_destroy(selector)
     end
-    return true
+
+    # igraph preserves the order of surviving vertices. Return the inverse map
+    # in that actual order for both keep_order settings.
+    removed = Set(remove)
+    return [v for v in 1:n if !(v in removed)]
 end
 
 Graphs.degree(g::IGraph, v::Integer) =
