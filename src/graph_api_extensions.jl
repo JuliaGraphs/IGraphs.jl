@@ -51,7 +51,7 @@ end
 
 function diameter(g::IGraphCompatible, ::IGraphAlg)
     ig = _as_igraph(g)
-    value, = LibIGraph.diameter(ig, IGNull(), IGNull(), IGNull(), false, true)
+    value = LibIGraph.diameter(ig, IGNull(), IGNull(), IGNull(), false, true)[1]
     return round(Int, value)
 end
 
