@@ -6,7 +6,7 @@ using GraphsMatching
 import GraphsMatching: maximum_weight_matching
 
 """
-    maximum_weight_matching(g, IGraphAlg(); weights=default_weights(g), eps=1e-10)
+    maximum_weight_matching(g, IGraphAlg(), weights=nothing; eps=1e-10)
 
 Use igraph's maximum bipartite matching implementation. The graph must be
 undirected and bipartite. The returned value is a GraphsMatching.MatchingResult.
@@ -14,7 +14,7 @@ undirected and bipartite. The returned value is a GraphsMatching.MatchingResult.
 function maximum_weight_matching(
     g::Graphs.AbstractSimpleGraph,
     ::IGraphs.IGraphAlg,
-    weights::AbstractMatrix{<:Real}=GraphsMatching.default_weights(g);
+    weights::Union{Nothing,AbstractMatrix{<:Real}}=nothing;
     eps::Real=1e-10,
 )
     Graphs.is_directed(g) && throw(ArgumentError("igraph matching requires an undirected graph"))
