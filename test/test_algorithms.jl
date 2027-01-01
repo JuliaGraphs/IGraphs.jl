@@ -101,9 +101,7 @@ end
     @test all(isfinite, matrix)
     @test matrix ≈ matrix'
 
-    directed_matrix = IGraphs.modularity_matrix(path_digraph(4))
-    @test size(directed_matrix) == (4, 4)
-    @test all(isfinite, directed_matrix)
+    @test_throws ArgumentError IGraphs.modularity_matrix(path_digraph(4))
 
     weighted = IGraphs.modularity_matrix(g; weights=ones(ne(g)), resolution=0.8)
     @test size(weighted) == size(matrix)
