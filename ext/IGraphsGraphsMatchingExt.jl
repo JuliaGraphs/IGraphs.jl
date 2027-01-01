@@ -1,0 +1,52 @@
+module IGraphsGraphsMatchingExt
+
+using IGraphs
+using Graphs
+using GraphsMatching
+import GraphsMatching: maximum_weight_matching
+
+"""
+    maximum_weight_matching(g, IGraphAlg(); weights=default_weights(g), eps=1e-10)
+
+Use igraph's maximum bipartite matching implementation. The graph must be
+undirected and bipartite. The returned value is a GraphsMatching.MatchingResult.
+"""
+function maximum_weight_matching(
+    g::Graphs.AbstractSimpleGraph,
+    ::IGraphs.IGraphAlg,
+    weights::AbstractMatrix{<:Real}=GraphsMatching.default_weights(g);
+    eps::Real=1e-10,
+)
+    Graphs.is_directed(g) && throw(ArgumentError("igraph matching requires an undirected graph"))
+    partition = Graphs.bipartite_map(g)
+    length(partition) == Graphs.nv(g) ||
+        throw(ArgumentError("igraph maximum matching requires a bipartite graph"))
+    eps > 0 || throw(ArgumentError("eps must be positive"))
+    size(weights) == (Graphs.nv(g), Graphs.nv(g)) ||
+        throw(DimensionMismatch("weight matrix must be nv(g) by nv(g)"))
+
+    edge_weights = Float64[]
+    sizehint!(edge_weights, Graphs.ne(g))
+    for e in Graphs.edges(g)
+        u, v = Graphs.src(e), Graphs.dst(e)
+        weight = max(weights[u, v], weights[v, u])
+        isfinite(weight) && weight >= 0 ||
+            throw(ArgumentError("igraph matching requires finite, non-negative edge weights"))
+        push!(edge_weights, Float64(weight))
+    end
+
+    ig = IGraphs.IGraph(g)
+    types = IGraphs.IGVectorBool(Vector{Bool}(partition .== 2))
+    cweights = IGraphs.IGVectorFloat(edge_weights)
+    matching = IGraphs.IGVectorInt()
+    matching_size, matching_weight = IGraphs.LibIGraph.maximum_bipartite_matching(
+        ig, types, matching, cweights, Float64(eps)
+    )
+
+    mate = [v < 0 ? -1 : Int(v) + 1 for v in Vector(matching)]
+    count(!=(-1), mate) == matching_size ||
+        error("igraph returned an inconsistent matching vector")
+    return GraphsMatching.MatchingResult(matching_weight, mate)
+end
+
+end
