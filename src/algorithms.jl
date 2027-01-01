@@ -18,8 +18,10 @@ function community_leiden(
 )
     Graphs.is_directed(g) &&
         throw(ArgumentError("the igraph Leiden implementation requires an undirected graph"))
+    resolution = Float64(resolution)
     isfinite(resolution) && resolution > 0 ||
         throw(ArgumentError("resolution must be finite and positive"))
+    beta = Float64(beta)
     isfinite(beta) && beta >= 0 ||
         throw(ArgumentError("beta must be finite and non-negative"))
     (n_iterations == -1 || n_iterations > 0) ||
@@ -33,8 +35,8 @@ function community_leiden(
         edge_weights,
         IGNull(),
         IGNull(),
-        Float64(resolution),
-        Float64(beta),
+        resolution,
+        beta,
         false,
         Int(n_iterations),
         membership,
@@ -59,6 +61,7 @@ function modularity_matrix(
     resolution::Real=1.0,
     weights=nothing,
 )
+    resolution = Float64(resolution)
     isfinite(resolution) && resolution > 0 ||
         throw(ArgumentError("resolution must be finite and positive"))
 
@@ -68,7 +71,7 @@ function modularity_matrix(
     LibIGraph.modularity_matrix(
         ig,
         edge_weights,
-        Float64(resolution),
+        resolution,
         result,
         Graphs.is_directed(ig),
     )
@@ -104,5 +107,8 @@ function _algorithm_weights(g::IGraph, weights)
         throw(DimensionMismatch("one weight is required for each edge"))
     all(w -> isfinite(w) && w >= 0, weights) ||
         throw(ArgumentError("edge weights must be finite and non-negative"))
-    return IGVectorFloat(Float64.(weights))
+    converted = Float64.(weights)
+    all(isfinite, converted) ||
+        throw(ArgumentError("edge weights must be representable as finite Float64 values"))
+    return IGVectorFloat(converted)
 end
