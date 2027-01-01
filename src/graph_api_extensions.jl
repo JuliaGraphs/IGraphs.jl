@@ -18,13 +18,18 @@ algorithms are listed by igraphalg_methods().
 """
 struct IGraphAlg end
 
-const IGraphCompatible = Union{IGraph, Graphs.AbstractSimpleGraph}
-_as_igraph(g::IGraph) = g
+const IGraphCompatible = Graphs.AbstractGraph
 
-function _as_igraph(g::Graphs.AbstractSimpleGraph)
+function _as_igraph(g::IGraph)
     Graphs.is_directed(g) &&
         throw(ArgumentError("this IGraphAlg method currently supports undirected graphs only"))
-    return IGraph(g)
+    return g
+end
+
+function _as_igraph(g::Graphs.AbstractGraph)
+    Graphs.is_directed(g) &&
+        throw(ArgumentError("this IGraphAlg method currently supports undirected graphs only"))
+    return IGraph(Graphs.SimpleGraph(g))
 end
 
 function _check_igraph_algorithm_error(code, operation)
