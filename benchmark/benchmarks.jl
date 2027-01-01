@@ -1,27 +1,41 @@
 using BenchmarkTools
-using Graphs
 using IGraphs
+using Graphs
 
-const SUITE = BenchmarkGroup()
-
-function benchmark_graph()
-    graph = Graph(200)
-    for vertex in 1:199
-        add_edge!(graph, vertex, vertex + 1)
+# Compare the bulk converters against the former per-edge C-call approach.
+function slow_igraph(g::Graphs.AbstractSimpleGraph)
+    result = IGraph(nv(g))
+    for e in edges(g)
+        add_edge!(result, src(e), dst(e))
     end
-    for vertex in 1:198
-        add_edge!(graph, vertex, vertex + 2)
-    end
-    return graph
+    return result
 end
 
-const SAMPLE_GRAPH = benchmark_graph()
-const SAMPLE_IGRAPH = IGraph(SAMPLE_GRAPH)
+function slow_simplegraph(g::IGraph)
+    result = SimpleGraph(nv(g))
+    for e in edges(g)
+        add_edge!(result, src(e), dst(e))
+    end
+    return result
+end
 
+const SUITE = BenchmarkGroup()
 SUITE["conversion"] = BenchmarkGroup()
-SUITE["conversion"]["Graphs_to_IGraph"] = @benchmarkable IGraph($SAMPLE_GRAPH)
-SUITE["conversion"]["IGraph_to_Graphs"] = @benchmarkable Graphs.Graph($SAMPLE_IGRAPH)
 
-SUITE["algorithms"] = BenchmarkGroup()
-SUITE["algorithms"]["diameter"] = @benchmarkable diameter($SAMPLE_GRAPH, IGraphAlg())
-SUITE["algorithms"]["radius"] = @benchmarkable radius($SAMPLE_GRAPH, IGraphAlg())
+for n in (100, 1_000, 10_000)
+    graph = cycle_graph(n)
+    igraph = IGraph(graph)
+
+    group = BenchmarkGroup()
+    group["Graphs.SimpleGraph -> IGraph (bulk)"] = @benchmarkable IGraph($graph)
+    group["Graphs.SimpleGraph -> IGraph (per-edge)"] = @benchmarkable slow_igraph($graph)
+    group["IGraph -> Graphs.SimpleGraph (bulk)"] = @benchmarkable SimpleGraph($igraph)
+    group["IGraph -> Graphs.SimpleGraph (per-edge)"] = @benchmarkable slow_simplegraph($igraph)
+    SUITE["conversion"][string(n, " vertices")] = group
+end
+
+if abspath(PROGRAM_FILE) == @__FILE__
+    results = run(SUITE; verbose=true)
+    show(stdout, MIME"text/plain"(), results)
+    println()
+end

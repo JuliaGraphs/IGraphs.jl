@@ -12,7 +12,8 @@ By default, all of these types are initialized, but empty. If you want to create
 
 ### Alternatives to Graphs.jl algorithms
 
-Some Graphs.jl functions have new methods defined here, which provide an alternative implementation for the given algorithm. E.g. `Graphs.diameter(graph)` runs a Julia-native implementation of that algorithm from `Graphs.jl`. Here we add the method `diameter(graph, ::IGraphAlg)` which converts `graph` to an `IGraph` type and runs the corresponding algorithm from the `igraph` C library.
+Some Graphs.jl functions have new methods defined here, which provide an alternative implementation for the given algorithm. E.g. `Graphs.diameter(graph)` runs a Julia-native implementation of that algorithm from `Graphs.jl`. Here we add methods such as `diameter(graph, ::IGraphAlg)` which convert `graph` to an `IGraph` type and run the corresponding algorithm from the `igraph` C library.
+
 
 Dispatch to these new methods happens by adding an instance of the `IGraphAlg` type.
 
@@ -27,7 +28,7 @@ julia> igraphalg_methods()
 
 ### Conversions between Julia types from elsewhere in the ecosystem and IGraph Julian wrapper types
 
-A (currently slow) convertor between `Graphs.Graph` and `IGraphs.IGraph` is available (simply by calling the constructors of one type on instances of the other type).
+Bulk conversions between `Graphs.SimpleGraph` / `Graphs.SimpleDiGraph` and `IGraph` are available through the constructors. Julia-to-igraph conversion builds one edge vector and calls `igraph_create` once; igraph-to-Julia conversion retrieves the full edge list in one C call. The resulting graphs own independent storage and are not zero-copy views.
 
 ### Raw C bindings
 

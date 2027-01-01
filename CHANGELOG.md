@@ -1,5 +1,13 @@
 # News
 
+## unreleased
+
+- Refactor `IGraph` into the parametric type `IGraph{Directed}` so directedness is available from the type.
+- Complete the `Graphs.jl` `AbstractGraph` interface with edge iteration, neighbor queries, degree queries, checked mutation, vertex and edge deletion, and graph metadata.
+- Add bulk conversion between Graphs.jl simple graphs and igraph, including directed graphs and self-loops.
+- Add `GraphsInterfaceChecker.jl` coverage for the graph interface.
+- Add `IGVectorPtr` support for low-level C bindings and harden uninitialized graph construction.
+
 ## v1.0.0 - 2025-09-25
 
 - Update the underlying igraph C library to v1.0.0.
@@ -13,6 +21,7 @@
 ## v0.10.17 - 2025-06-29
 
 - `IGNull` is introduced as a convenient placeholder argument for when the low-level C function expects a `NULL` as a default.
+
 
 ## v0.10.16 - 2025-04-21
 
