@@ -167,7 +167,9 @@ function modularity(
 )
     length(communities) == Graphs.nv(g) ||
         throw(DimensionMismatch("one community label is required for each vertex"))
-    γ > 0 || throw(ArgumentError("modularity resolution γ must be positive"))
+    γ = Float64(γ)
+    isfinite(γ) && γ > 0 ||
+        throw(ArgumentError("modularity resolution γ must be finite and positive"))
 
     labels = Dict{Int,Int}()
     membership_values = Int[]
@@ -179,7 +181,7 @@ function modularity(
 
     ig = _as_igraph(g)
     membership = IGVectorInt(membership_values)
-    value, = LibIGraph.modularity(ig, membership, IGNull(), Float64(γ), false)
+    value, = LibIGraph.modularity(ig, membership, IGNull(), γ, false)
     return value
 end
 
