@@ -89,6 +89,12 @@ end
         g, IGraphAlg(); vertex_weights=[1.0, 2.0, Inf, 4.0]
     )
     @test_throws ArgumentError GraphsOptim.min_vertex_cover(g, IGraphAlg(); integer=false)
+    @test_throws ArgumentError GraphsOptim.maximum_weight_clique(
+        SimpleDiGraph(4), IGraphAlg()
+    )
+    @test_throws ArgumentError GraphsOptim.min_vertex_cover(
+        SimpleDiGraph(4), IGraphAlg()
+    )
 
     looped = SimpleGraph(2)
     add_edge!(looped, 1, 1)
@@ -101,4 +107,7 @@ end
     direct = IGraph(g)
     @test GraphsOptim.shortest_path(direct, 1, 4, costs, IGraphAlg()) == [1, 2, 3, 4]
     @test length(GraphsOptim.min_vertex_cover(direct, IGraphAlg())) == 2
+    @test Set(GraphsOptim.maximum_weight_clique(
+        IGraph(complete), IGraphAlg(); vertex_weights=[1.0, 2.0, 3.0, 4.0]
+    )) == Set(1:4)
 end
