@@ -39,6 +39,8 @@ function maximum_weight_clique(
 )
     binary || throw(ArgumentError("igraph maximum clique returns an integral clique"))
     ig = _undirected_igraph(g)
+    any(e -> Graphs.src(e) == Graphs.dst(e), Graphs.edges(g)) &&
+        throw(ArgumentError("maximum clique dispatch does not support self-loops"))
     length(vertex_weights) == Graphs.nv(g) ||
         throw(DimensionMismatch("one vertex weight is required per vertex"))
     all(isfinite, vertex_weights) ||
@@ -115,7 +117,10 @@ function shortest_path(
     costs = Float64[]
     sizehint!(costs, Graphs.ne(g))
     for e in Graphs.edges(g)
-        weight = edge_cost[Graphs.src(e), Graphs.dst(e)]
+        u, v = Graphs.src(e), Graphs.dst(e)
+        isapprox(edge_cost[u, v], edge_cost[v, u]) ||
+            throw(ArgumentError("undirected shortest-path edge costs must be symmetric"))
+        weight = edge_cost[u, v]
         isfinite(weight) && weight >= 0 ||
             throw(ArgumentError("Dijkstra requires finite, non-negative edge costs"))
         push!(costs, Float64(weight))
