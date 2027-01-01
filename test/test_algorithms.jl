@@ -10,6 +10,7 @@
         @test radius(g, IGraphAlg()) == 2
 
         pr = pagerank(g, IGraphAlg())
+        @test pagerank(g, 0.85, IGraphAlg()) ≈ pr
         @test length(pr) == nv(g)
         @test all(isfinite, pr)
         @test sum(pr) ≈ 1.0
@@ -56,6 +57,16 @@
         @test diameter(g, IGraphAlg()) == 3
         @test pagerank(g, IGraphAlg()) ≈ pagerank(path_graph(4), IGraphAlg())
         @test_throws ArgumentError connected_components(SimpleDiGraph(3), IGraphAlg())
+        @test_throws ArgumentError diameter(IGraph(path_digraph(4)), IGraphAlg())
+        @test :diameter in igraphalg_methods()
+        @test :pagerank in igraphalg_methods()
+        @test_throws ArgumentError has_isomorph(
+            path_graph(3), path_graph(3), IGraphAlg(); vertex_relation=(u, v) -> true
+        )
+
+        with_loop = SimpleGraph(2)
+        add_edge!(with_loop, 1, 1)
+        @test_throws ArgumentError core_number(with_loop, IGraphAlg())
     end
 
 
