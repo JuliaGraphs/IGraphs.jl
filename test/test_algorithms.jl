@@ -106,6 +106,11 @@ end
     weighted = IGraphs.modularity_matrix(g; weights=ones(ne(g)), resolution=0.8)
     @test size(weighted) == size(matrix)
 
+    direct = IGraph(g)
+    direct_leiden = IGraphs.community_leiden(direct)
+    @test length(direct_leiden.membership) == nv(direct)
+    @test size(IGraphs.modularity_matrix(direct)) == size(matrix)
+
     @test_throws ArgumentError IGraphs.community_leiden(path_digraph(4))
     @test_throws ArgumentError IGraphs.community_leiden(g; resolution=0)
     @test_throws ArgumentError IGraphs.community_leiden(g; beta=-1)
