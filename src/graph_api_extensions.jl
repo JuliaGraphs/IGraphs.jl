@@ -27,6 +27,16 @@ function _as_igraph(g::Graphs.AbstractSimpleGraph)
     return IGraph(g)
 end
 
+function _check_igraph_algorithm_error(code, operation)
+    code == 0 && return nothing
+    if isassigned(last_thrown_error_ref)
+        err = last_thrown_error_ref[]
+        last_thrown_error_ref[] = nothing
+        err isa Exception && throw(err)
+    end
+    error("igraph $operation failed with error code $code")
+end
+
 """Lists all functions for which an IGraphAlg method is defined."""
 function igraphalg_methods()
     filter(names(@__MODULE__)) do name
@@ -82,7 +92,7 @@ function _igraph_pagerank(g::IGraphCompatible, α::Real)
             ig.objref, C_NULL, scores.objref, eigenvalue, Float64(α), false,
             vids, LibIGraph.IGRAPH_PAGERANK_ALGO_PRPACK, C_NULL
         )
-        _check_igraph_error(code, "pagerank")
+        _check_igraph_algorithm_error(code, "pagerank")
     end
     return Vector(scores)
 end
@@ -103,14 +113,14 @@ function betweenness_centrality(
         code = LibIGraph.igraph_betweenness(
             ig.objref, C_NULL, scores.objref, vids, false, normalize
         )
-        _check_igraph_error(code, "betweenness centrality")
+        _check_igraph_algorithm_error(code, "betweenness centrality")
     end
     return Vector(scores)
 end
 
 function core_number(g::IGraphCompatible, ::IGraphAlg)
-    Graphs.has_self_loops(g) && throw(ArgumentError("graph must not have self-loops"))
     ig = _as_igraph(g)
+    LibIGraph.has_loop(ig) && throw(ArgumentError("graph must not have self-loops"))
     scores = IGVectorInt()
     LibIGraph.coreness(ig, scores, LibIGraph.IGRAPH_ALL)
     return Vector(scores)
@@ -128,7 +138,7 @@ function closeness_centrality(
             ig.objref, scores.objref, C_NULL, C_NULL, vids,
             LibIGraph.IGRAPH_ALL, C_NULL, normalize
         )
-        _check_igraph_error(code, "closeness centrality")
+        _check_igraph_algorithm_error(code, "closeness centrality")
     end
     return Vector(scores)
 end
@@ -140,7 +150,7 @@ function eigenvector_centrality(g::IGraphCompatible, ::IGraphAlg)
     code = LibIGraph.igraph_eigenvector_centrality(
         ig.objref, scores.objref, eigenvalue, LibIGraph.IGRAPH_ALL, C_NULL, C_NULL
     )
-    _check_igraph_error(code, "eigenvector centrality")
+    _check_igraph_algorithm_error(code, "eigenvector centrality")
     return abs.(Vector(scores))
 end
 
