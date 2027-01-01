@@ -1,0 +1,59 @@
+@testitem "IGraph graph API" begin
+    using Graphs
+    using IGraphs
+    using Test
+
+    @testset "directedness and conversion" begin
+        ug = cycle_graph(5)
+        ig = IGraph(ug)
+        @test !is_directed(ig)
+        @test is_directed(typeof(ig)) == false
+        @test nv(ig) == nv(ug)
+        @test ne(ig) == ne(ug)
+        @test Set(edges(SimpleGraph(ig))) == Set(edges(ug))
+
+        dg = path_digraph(4)
+        idg = IGraph(dg)
+        @test is_directed(idg)
+        @test is_directed(typeof(idg)) == true
+        @test nv(idg) == nv(dg)
+        @test ne(idg) == ne(dg)
+        @test Set(edges(SimpleDiGraph(idg))) == Set(edges(dg))
+        @test inneighbors(idg, 3) == [2]
+        @test outneighbors(idg, 3) == [4]
+    end
+
+    @testset "simple graph mutation semantics" begin
+        g = IGraph(3)
+        @test add_edge!(g, 1, 2)
+        @test !add_edge!(g, 1, 2)
+        @test !add_edge!(g, 0, 2)
+        @test has_edge(g, 1, 2)
+        @test rem_edge!(g, 1, 2)
+        @test !rem_edge!(g, 1, 2)
+
+        @test add_vertex!(g)
+        @test nv(g) == 4
+        @test add_vertices!(g, 2) == 2
+        @test nv(g) == 6
+        @test rem_vertex!(g, 6)
+        @test !rem_vertex!(g, 20)
+        @test rem_vertices!(g, [4, 5])
+        @test nv(g) == 3
+        @test !rem_vertices!(g, [1, 10])
+        @test_throws ArgumentError add_vertices!(g, -1)
+    end
+
+    @testset "loops and copy" begin
+        g = IGraph(2)
+        @test add_edge!(g, 1, 1)
+        @test has_self_loops(g)
+        @test num_self_loops(g) == 1
+        @test has_edge(g, 1, 1)
+
+        copied = copy(g)
+        @test nv(copied) == nv(g)
+        @test ne(copied) == ne(g)
+        @test has_edge(copied, 1, 1)
+    end
+end
