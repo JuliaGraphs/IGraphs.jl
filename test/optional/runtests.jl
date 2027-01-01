@@ -62,6 +62,9 @@ end
     @test_throws ArgumentError GraphsOptim.shortest_path(
         g, 1, 4, ones(4, 4), IGraphAlg(); integer=false
     )
+    @test_throws ArgumentError GraphsOptim.shortest_path(
+        g, 1, 4, ones(4, 4), IGraphAlg(); optimizer=:unused
+    )
     @test_throws BoundsError GraphsOptim.shortest_path(
         g, 0, 4, ones(4, 4), IGraphAlg()
     )
@@ -85,6 +88,9 @@ end
     @test_throws ArgumentError GraphsOptim.maximum_weight_clique(
         g, IGraphAlg(); binary=false
     )
+    @test_throws ArgumentError GraphsOptim.maximum_weight_clique(
+        g, IGraphAlg(); optimizer=:unused
+    )
     @test_throws DimensionMismatch GraphsOptim.maximum_weight_clique(
         g, IGraphAlg(); vertex_weights=[1.0]
     )
@@ -95,6 +101,7 @@ end
         g, IGraphAlg(); vertex_weights=["a", "b", "c", "d"]
     )
     @test_throws ArgumentError GraphsOptim.min_vertex_cover(g, IGraphAlg(); integer=false)
+    @test_throws ArgumentError GraphsOptim.min_vertex_cover(g, IGraphAlg(); optimizer=:unused)
     @test_throws ArgumentError GraphsOptim.maximum_weight_clique(
         SimpleDiGraph(4), IGraphAlg()
     )
