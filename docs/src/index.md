@@ -82,14 +82,14 @@ The currently dispatched algorithms are:
 - Betweenness, closeness, and eigenvector centrality.
 - Core number.
 - Modularity.
-- Connected, weakly connected, and strongly connected components.
+- Connected and weakly connected components.
 - Connectedness predicates.
 - Graph isomorphism through `Graphs.Experimental.has_isomorph`.
 
-The current dispatch methods target unweighted simple graphs. Algorithms that
-accept a distance matrix or edge weights in Graphs.jl do not yet expose weighted
-igraph dispatch. The igraph betweenness implementation also does not support
-`endpoints=true` through this selector.
+The current dispatch methods target unweighted, undirected simple graphs and
+existing undirected IGraph values. Directed algorithm dispatch and weighted
+inputs are not yet supported. The igraph betweenness implementation also does
+not support `endpoints=true` through this selector.
 
 Use `igraphalg_methods()` to inspect the functions that have an IGraphAlg
 method.
