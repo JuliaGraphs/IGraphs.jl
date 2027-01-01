@@ -58,6 +58,16 @@
         @test_throws ArgumentError connected_components(SimpleDiGraph(3), IGraphAlg())
     end
 
+
+    @testset "harmonic centrality when available in Graphs.jl" begin
+        if isdefined(Graphs, :harmonic_centrality)
+            harmonic = getproperty(Graphs, :harmonic_centrality)
+            g = path_graph(4)
+            @test harmonic(g, IGraphAlg()) ≈ [11 / 18, 5 / 6, 5 / 6, 11 / 18]
+            @test harmonic(g, IGraphAlg(); normalize=false) ≈ [11 / 6, 5 / 2, 5 / 2, 11 / 6]
+        end
+    end
+
     @testset "parameter validation" begin
         g = path_graph(3)
         @test_throws ArgumentError pagerank(g, IGraphAlg(); α=1.5)
