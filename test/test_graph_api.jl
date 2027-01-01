@@ -69,9 +69,10 @@
         @test nv(g) == 6
         @test rem_vertex!(g, 6)
         @test !rem_vertex!(g, 20)
-        @test rem_vertices!(g, [4, 5])
+        @test rem_vertices!(g, [4, 5]) == [1, 2, 3]
         @test nv(g) == 3
-        @test !rem_vertices!(g, [1, 10])
+        @test rem_vertices!(g, Int[]; keep_order=true) == [1, 2, 3]
+        @test_throws ArgumentError rem_vertices!(g, [1, 10])
         @test_throws ArgumentError add_vertices!(g, -1)
     end
 
