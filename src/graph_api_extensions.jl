@@ -155,7 +155,11 @@ function eigenvector_centrality(g::IGraphCompatible, ::IGraphAlg)
     ig = _as_igraph(g)
     scores = IGVectorFloat()
     mode = Graphs.is_directed(g) ? LibIGraph.IGRAPH_OUT : LibIGraph.IGRAPH_ALL
-    LibIGraph.eigenvector_centrality(ig, scores, mode, IGNull(), IGNull())
+    eigenvalue = Ref{LibIGraph.igraph_real_t}(0.0)
+    code = LibIGraph.igraph_eigenvector_centrality(
+        ig.objref, scores.objref, eigenvalue, mode, C_NULL, C_NULL
+    )
+    _check_igraph_error(code, "eigenvector centrality")
     return abs.(Vector(scores))
 end
 
