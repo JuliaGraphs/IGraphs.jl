@@ -32,6 +32,17 @@
         @test Set(edges(SimpleDiGraph(idg))) == Set(edges(dg))
         @test inneighbors(idg, 3) == [2]
         @test outneighbors(idg, 3) == [4]
+
+        directed_with_loops = SimpleDiGraph(4)
+        add_edge!(directed_with_loops, 1, 4)
+        add_edge!(directed_with_loops, 4, 1)
+        add_edge!(directed_with_loops, 2, 2)
+        @test SimpleDiGraph(IGraph(directed_with_loops)) == directed_with_loops
+
+        undirected_with_loop = SimpleGraph(3)
+        add_edge!(undirected_with_loop, 1, 1)
+        add_edge!(undirected_with_loop, 1, 3)
+        @test SimpleGraph(IGraph(undirected_with_loop)) == undirected_with_loop
     end
 
     @testset "queries and mutation" begin
