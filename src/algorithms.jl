@@ -1,0 +1,98 @@
+"""
+    community_leiden(g::Graphs.AbstractGraph; resolution=1.0, beta=0.01,
+                     n_iterations=-1, weights=nothing)
+
+Run igraph's Leiden community detection algorithm.
+
+Returns a named tuple containing the one-based `membership` vector,
+`n_communities`, and modularity `quality`. The graph must be undirected.
+`weights`, when supplied, must contain one finite non-negative value per edge.
+A value of `n_iterations=-1` runs until convergence.
+"""
+function community_leiden(
+    g::Graphs.AbstractGraph;
+    resolution::Real=1.0,
+    beta::Real=0.01,
+    n_iterations::Integer=-1,
+    weights=nothing,
+)
+    Graphs.is_directed(g) &&
+        throw(ArgumentError("the igraph Leiden implementation requires an undirected graph"))
+    isfinite(resolution) && resolution > 0 ||
+        throw(ArgumentError("resolution must be finite and positive"))
+    isfinite(beta) && beta >= 0 ||
+        throw(ArgumentError("beta must be finite and non-negative"))
+    (n_iterations == -1 || n_iterations > 0) ||
+        throw(ArgumentError("n_iterations must be -1 or a positive integer"))
+
+    ig = _to_igraph(g)
+    edge_weights = _algorithm_weights(ig, weights)
+    membership = IGVectorInt()
+    n_communities, quality = LibIGraph.community_leiden(
+        ig,
+        edge_weights,
+        IGNull(),
+        IGNull(),
+        Float64(resolution),
+        Float64(beta),
+        false,
+        Int(n_iterations),
+        membership,
+    )
+    return (
+        membership=Vector(membership) .+ 1,
+        n_communities=n_communities,
+        quality=quality,
+    )
+end
+
+"""
+    modularity_matrix(g::Graphs.AbstractGraph; resolution=1.0, weights=nothing)
+
+Return the igraph modularity matrix for `g` as a Julia matrix.
+
+The graph may be directed or undirected. `weights`, when supplied, must
+contain one finite non-negative value per edge.
+"""
+function modularity_matrix(
+    g::Graphs.AbstractGraph;
+    resolution::Real=1.0,
+    weights=nothing,
+)
+    isfinite(resolution) && resolution > 0 ||
+        throw(ArgumentError("resolution must be finite and positive"))
+
+    ig = _to_igraph(g)
+    edge_weights = _algorithm_weights(ig, weights)
+    result = IGMatrixFloat()
+    LibIGraph.modularity_matrix(
+        ig,
+        edge_weights,
+        Float64(resolution),
+        result,
+        Graphs.is_directed(ig),
+    )
+    return Matrix(result)
+end
+
+function _to_igraph(g::IGraph)
+    return g
+end
+
+function _to_igraph(g::Graphs.AbstractGraph)
+    n = Graphs.nv(g)
+    simple = Graphs.is_directed(g) ? Graphs.SimpleDiGraph(n) : Graphs.SimpleGraph(n)
+    for e in Graphs.edges(g)
+        Graphs.add_edge!(simple, Graphs.src(e), Graphs.dst(e))
+    end
+    return IGraph(simple)
+end
+
+function _algorithm_weights(g::IGraph, weights)
+    isnothing(weights) && return IGNull()
+    length(weights) == Graphs.ne(g) ||
+        throw(DimensionMismatch("one weight is required for each edge"))
+    all(w -> w isa Real && isfinite(w) && w >= 0, weights) ||
+        throw(ArgumentError("edge weights must be finite and non-negative"))
+    return IGVectorFloat(Float64.(weights))
+end
