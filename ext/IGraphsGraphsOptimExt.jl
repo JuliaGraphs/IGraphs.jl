@@ -5,10 +5,10 @@ using Graphs
 using GraphsOptim
 import GraphsOptim: maximum_weight_clique, min_vertex_cover, shortest_path
 
-function _undirected_igraph(g::Graphs.AbstractSimpleGraph)
+function _undirected_igraph(g::Graphs.AbstractGraph)
     Graphs.is_directed(g) &&
         throw(ArgumentError("this igraph optimization method currently supports undirected graphs only"))
-    return IGraphs.IGraph(g)
+    return g isa IGraphs.IGraph ? g : IGraphs.IGraph(Graphs.SimpleGraph(g))
 end
 
 function _vector_list_values(list::IGraphs.IGVectorIntList)
@@ -31,7 +31,7 @@ Use igraph's maximal-clique enumeration and select the maximum-weight clique.
 The graph must be undirected. This is exact but may enumerate many maximal cliques.
 """
 function maximum_weight_clique(
-    g::Graphs.AbstractSimpleGraph,
+    g::Graphs.AbstractGraph,
     ::IGraphs.IGraphAlg;
     binary::Bool=true,
     vertex_weights=ones(Float64, Graphs.nv(g)),
@@ -70,7 +70,7 @@ Compute a minimum vertex cover as the complement of an igraph maximum
 independent vertex set. The graph must be undirected.
 """
 function min_vertex_cover(
-    g::Graphs.AbstractSimpleGraph,
+    g::Graphs.AbstractGraph,
     ::IGraphs.IGraphAlg;
     integer::Bool=true,
     optimizer=nothing,
@@ -109,7 +109,7 @@ Compute a weighted shortest path with igraph's Dijkstra implementation.
 The graph must be undirected and all edge costs must be finite and non-negative.
 """
 function shortest_path(
-    g::Graphs.AbstractSimpleGraph,
+    g::Graphs.AbstractGraph,
     source::Int,
     target::Int,
     edge_cost::AbstractMatrix,
