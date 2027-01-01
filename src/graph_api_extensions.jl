@@ -29,7 +29,7 @@ end
 function _as_igraph(g::Graphs.AbstractGraph)
     Graphs.is_directed(g) &&
         throw(ArgumentError("this IGraphAlg method currently supports undirected graphs only"))
-    return IGraph(Graphs.SimpleGraph(g))
+    return _to_igraph(g)
 end
 
 function _check_igraph_algorithm_error(code, operation)
