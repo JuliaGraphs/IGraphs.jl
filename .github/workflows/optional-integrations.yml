@@ -1,0 +1,16 @@
+name: Optional integrations
+
+on:
+  pull_request:
+  push:
+
+jobs:
+  optional-integrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.10'
+      - name: Instantiate optional integration environment and test
+        run: julia --project=test/optional -e 'using Pkg; Pkg.develop(path="."); Pkg.instantiate(); include("test/optional/runtests.jl")'
