@@ -34,9 +34,10 @@ jobs:
             jet: 'true'
     steps:
       - uses: actions/checkout@v7
-      - uses: julia-actions/install-juliaup@v3
+      - uses: julia-actions/setup-julia@v3
         with:
-          channel: ${{ matrix.version }}~${{ matrix.arch }}
+          version: ${{ matrix.version }}
+          arch: ${{ matrix.arch }}
       - uses: julia-actions/cache@v3
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
