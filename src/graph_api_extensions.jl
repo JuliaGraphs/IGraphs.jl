@@ -22,7 +22,7 @@ struct IGraphAlg end
 
 const IGraphCompatible = Union{IGraph, Graphs.AbstractSimpleGraph}
 _as_igraph(g::IGraph) = g
-_as_igraph(g::IGraphCompatible) = _as_igraph(g)
+_as_igraph(g::Graphs.AbstractSimpleGraph) = IGraph(g)
 
 """Lists all functions for which an IGraphAlg method is defined."""
 function igraphalg_methods()
