@@ -20,8 +20,9 @@ core_number(g, IGraphAlg())
 connected_components(g, IGraphAlg())
 ```
 
-The selector accepts either a Graphs.jl simple graph or an existing IGraph.
-When given a Graphs.jl graph, IGraphs converts it before calling igraph.
+The selector accepts any undirected Graphs.jl `AbstractGraph` or an existing
+undirected `IGraph`. Other graph implementations are converted through
+`SimpleGraph` before calling igraph.
 
 ## Supported operations
 
@@ -45,8 +46,10 @@ dispatch method.
 
 ## Current limitations
 
-The current dispatch methods support unweighted, undirected simple graphs.
-Directed graph algorithm dispatch and weighted inputs are not supported yet.
+The current dispatch methods support unweighted, undirected graphs. Graphs.jl
+graph types that are not already `IGraph` are copied through `SimpleGraph`
+before being passed to igraph. Directed graph algorithm dispatch and weighted
+inputs are not supported yet.
 The igraph betweenness implementation does not support endpoints=true through
 this selector. Graph isomorphism dispatch does not currently accept custom
 vertex or edge relation callbacks.
@@ -81,7 +84,9 @@ The optional extension provides igraph-backed methods for:
 - minimum vertex cover, using a maximum independent vertex set;
 - weighted shortest path, using Dijkstra.
 
-These methods currently require undirected simple graphs. The clique method is
+These methods accept undirected Graphs.jl `AbstractGraph` inputs, including
+existing `IGraph` values. Other graph types are converted to `SimpleGraph`.
+The clique method is
 exact, but maximal-clique enumeration can be expensive on graphs with many
 maximal cliques. The shortest-path method requires symmetric, finite,
 non-negative edge costs.
