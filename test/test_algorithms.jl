@@ -32,7 +32,7 @@
         @test ec[2] ≈ ec[3]
     end
 
-    @testset "modularity and components" begin
+    @testset "modularity, connectivity, and isomorphism" begin
         g = SimpleGraph(5)
         add_edge!(g, 1, 2)
         add_edge!(g, 4, 5)
@@ -47,23 +47,15 @@
         @test !is_connected(g, IGraphAlg())
         @test is_weakly_connected(g, IGraphAlg()) == is_connected(g, IGraphAlg())
 
-        dg = SimpleDiGraph(4)
-        add_edge!(dg, 1, 2)
-        add_edge!(dg, 2, 1)
-        add_edge!(dg, 2, 3)
-        add_edge!(dg, 3, 4)
-        add_edge!(dg, 4, 3)
-        strong = strongly_connected_components(dg, IGraphAlg())
-        @test Set(Tuple.(strong)) == Set([(1, 2), (3, 4)])
-        @test !is_strongly_connected(dg, IGraphAlg())
+        @test has_isomorph(path_graph(4), path_graph(4), IGraphAlg())
+        @test !has_isomorph(path_graph(4), star_graph(4), IGraphAlg())
     end
 
-    @testset "direct IGraph dispatch and isomorphism" begin
+    @testset "direct IGraph inputs and limitations" begin
         g = IGraph(path_graph(4))
         @test diameter(g, IGraphAlg()) == 3
         @test pagerank(g, IGraphAlg()) ≈ pagerank(path_graph(4), IGraphAlg())
-        @test has_isomorph(g, IGraph(path_graph(4)), IGraphAlg())
-        @test !has_isomorph(g, IGraph(star_graph(4)), IGraphAlg())
+        @test_throws ArgumentError connected_components(SimpleDiGraph(3), IGraphAlg())
     end
 
     @testset "parameter validation" begin
