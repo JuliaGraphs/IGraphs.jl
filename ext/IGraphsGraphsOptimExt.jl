@@ -38,6 +38,7 @@ function maximum_weight_clique(
     optimizer=nothing,
 )
     binary || throw(ArgumentError("igraph maximum clique returns an integral clique"))
+    isnothing(optimizer) || throw(ArgumentError("the igraph backend does not use an optimizer"))
     ig = _undirected_igraph(g)
     any(e -> Graphs.src(e) == Graphs.dst(e), Graphs.edges(g)) &&
         throw(ArgumentError("maximum clique dispatch does not support self-loops"))
@@ -78,6 +79,7 @@ function min_vertex_cover(
     optimizer=nothing,
 )
     integer || throw(ArgumentError("igraph minimum vertex cover is an integer solution"))
+    isnothing(optimizer) || throw(ArgumentError("the igraph backend does not use an optimizer"))
     ig = _undirected_igraph(g)
     any(e -> Graphs.src(e) == Graphs.dst(e), Graphs.edges(g)) &&
         throw(ArgumentError("minimum vertex cover dispatch does not support self-loops"))
@@ -120,6 +122,7 @@ function shortest_path(
     optimizer=nothing,
 )
     integer || throw(ArgumentError("igraph shortest_path returns a discrete path"))
+    isnothing(optimizer) || throw(ArgumentError("the igraph backend does not use an optimizer"))
     ig = _undirected_igraph(g)
     Graphs.has_vertex(g, source) || throw(BoundsError(g, source))
     Graphs.has_vertex(g, target) || throw(BoundsError(g, target))
