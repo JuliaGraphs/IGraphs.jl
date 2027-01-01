@@ -121,7 +121,7 @@ function Graphs.rem_vertices!(g::IGraph, vertices::AbstractVector{<:Integer})
     all(v -> Graphs.has_vertex(g, v), vertices) || return false
     isempty(vertices) && return true
 
-    ids = unique(Int(v - 1) for v in vertices)
+    ids = unique([Int(v - 1) for v in vertices])
     cids = IGVectorInt(collect(ids))
     selector = Ref{LibIGraph.igraph_vs_t}()
     _check_igraph_error(LibIGraph.igraph_vs_vector(selector, cids.objref), "create vertex selector")
