@@ -6,6 +6,7 @@ function IGraph(n::Integer, directed::Bool=false)
 end
 
 Base.eltype(::IGraph) = Int
+Base.eltype(::Type{<:IGraph}) = Int
 Base.zero(::Type{<:IGraph{Directed}}) where {Directed} = IGraph(0, Directed)
 
 struct IGraphEdgeIterator
@@ -32,9 +33,8 @@ Graphs.is_directed(::IGraph{Directed}) where {Directed} = Directed
 
 function Graphs.has_edge(g::IGraph, s::Integer, d::Integer)
     Graphs.has_vertex(g, s) && Graphs.has_vertex(g, d) || return false
-    eid = Ref{LibIGraph.igraph_int_t}(-1)
-    LibIGraph.igraph_get_eid(g.objref, eid, s - 1, d - 1, Graphs.is_directed(g), false)
-    return eid[] != -1
+    eid, = LibIGraph.get_eid(g, s - 1, d - 1, Graphs.is_directed(g), false)
+    return eid != -1
 end
 
 function _check_vertex(g::IGraph, v::Integer)
@@ -44,9 +44,9 @@ end
 
 function _igraph_neighbors(g::IGraph, v::Integer, mode)
     vid = _check_vertex(g, v)
-    neis = IGVectorInt()
-    LibIGraph.neighbors(g, neis, vid, mode, LibIGraph.IGRAPH_LOOPS, true)
-    return [LibIGraph.vector_int_get(neis, i - 1) + 1 for i in 1:LibIGraph.vector_int_size(neis)]
+    result = IGVectorInt()
+    LibIGraph.neighbors(g, result, vid, mode, LibIGraph.IGRAPH_LOOPS, true)
+    return Vector(result) .+ 1
 end
 
 Graphs.inneighbors(g::IGraph, v::Integer) = _igraph_neighbors(g, v, LibIGraph.IGRAPH_IN)
@@ -61,83 +61,111 @@ end
 function Graphs.add_edge!(g::IGraph, s::Integer, d::Integer)
     Graphs.has_vertex(g, s) && Graphs.has_vertex(g, d) || return false
     Graphs.has_edge(g, s, d) && return false
-    return LibIGraph.igraph_add_edge(g.objref, s - 1, d - 1) == 0
+    LibIGraph.add_edge(g, s - 1, d - 1)
+    return true
 end
 
 function Graphs.rem_edge!(g::IGraph, s::Integer, d::Integer)
     Graphs.has_edge(g, s, d) || return false
-    eid = Ref{LibIGraph.igraph_int_t}(-1)
-    LibIGraph.igraph_get_eid(g.objref, eid, s - 1, d - 1, Graphs.is_directed(g), false)
-    eid[] == -1 && return false
-    es = Ref{LibIGraph.igraph_es_t}()
-    LibIGraph.igraph_es_1(es, eid[])
-    return LibIGraph.igraph_delete_edges(g.objref, es[]) == 0
+    eid, = LibIGraph.get_eid(g, s - 1, d - 1, Graphs.is_directed(g), false)
+    eid == -1 && return false
+
+    selector = Ref{LibIGraph.igraph_es_t}()
+    _check_igraph_error(LibIGraph.igraph_es_1(selector, eid), "create edge selector")
+    try
+        _check_igraph_error(LibIGraph.igraph_delete_edges(g.objref, selector[]), "delete edge")
+    finally
+        LibIGraph.igraph_es_destroy(selector)
+    end
+    return true
 end
 
 Graphs.rem_edge!(g::IGraph, e::Graphs.AbstractEdge) =
     Graphs.rem_edge!(g, Graphs.src(e), Graphs.dst(e))
 
+function _check_igraph_error(code, operation)
+    code == 0 && return nothing
+    if isassigned(last_thrown_error_ref)
+        err = last_thrown_error_ref[]
+        last_thrown_error_ref[] = nothing
+        err isa Exception && throw(err)
+    end
+    error("igraph $operation failed with error code $code")
+end
+
 function Graphs.add_vertex!(g::IGraph)
-    return LibIGraph.igraph_add_vertices(g.objref, 1, C_NULL) == 0
+    _check_igraph_error(LibIGraph.igraph_add_vertices(g.objref, 1, C_NULL), "add vertex")
+    return true
 end
 
 function Graphs.add_vertices!(g::IGraph, n::Integer)
     n < 0 && throw(ArgumentError("number of vertices must be non-negative"))
     n == 0 && return 0
-    LibIGraph.igraph_add_vertices(g.objref, n, C_NULL) == 0 || return 0
+    _check_igraph_error(LibIGraph.igraph_add_vertices(g.objref, n, C_NULL), "add vertices")
     return n
 end
 
 function Graphs.rem_vertex!(g::IGraph, v::Integer)
     Graphs.has_vertex(g, v) || return false
-    vs = Ref{LibIGraph.igraph_vs_t}()
-    LibIGraph.igraph_vs_1(vs, v - 1) == 0 || return false
-    return LibIGraph.igraph_delete_vertices(g.objref, vs[]) == 0
+    selector = Ref{LibIGraph.igraph_vs_t}()
+    _check_igraph_error(LibIGraph.igraph_vs_1(selector, v - 1), "create vertex selector")
+    try
+        _check_igraph_error(LibIGraph.igraph_delete_vertices(g.objref, selector[]), "delete vertex")
+    finally
+        LibIGraph.igraph_vs_destroy(selector)
+    end
+    return true
 end
 
 function Graphs.rem_vertices!(g::IGraph, vertices::AbstractVector{<:Integer})
     all(v -> Graphs.has_vertex(g, v), vertices) || return false
     isempty(vertices) && return true
-    vids = unique([Int(v - 1) for v in vertices])
-    vint = IGVectorInt(vids)
-    vs = Ref{LibIGraph.igraph_vs_t}()
-    LibIGraph.igraph_vs_vector(vs, vint.objref) == 0 || return false
-    return LibIGraph.igraph_delete_vertices(g.objref, vs[]) == 0
+
+    ids = unique(Int(v - 1) for v in vertices)
+    cids = IGVectorInt(collect(ids))
+    selector = Ref{LibIGraph.igraph_vs_t}()
+    _check_igraph_error(LibIGraph.igraph_vs_vector(selector, cids.objref), "create vertex selector")
+    try
+        _check_igraph_error(LibIGraph.igraph_delete_vertices(g.objref, selector[]), "delete vertices")
+    finally
+        LibIGraph.igraph_vs_destroy(selector)
+    end
+    return true
 end
 
-function Graphs.degree(g::IGraph, v::Integer)
-    return LibIGraph.degree(g, _check_vertex(g, v), LibIGraph.IGRAPH_ALL, LibIGraph.IGRAPH_LOOPS)[1]
-end
+Graphs.degree(g::IGraph, v::Integer) =
+    LibIGraph.degree_1(g, _check_vertex(g, v), LibIGraph.IGRAPH_ALL, LibIGraph.IGRAPH_LOOPS)[1]
 
-function Graphs.indegree(g::IGraph, v::Integer)
-    return LibIGraph.degree(g, _check_vertex(g, v), LibIGraph.IGRAPH_IN, LibIGraph.IGRAPH_LOOPS)[1]
-end
+Graphs.indegree(g::IGraph, v::Integer) =
+    LibIGraph.degree_1(g, _check_vertex(g, v), LibIGraph.IGRAPH_IN, LibIGraph.IGRAPH_LOOPS)[1]
 
-function Graphs.outdegree(g::IGraph, v::Integer)
-    return LibIGraph.degree(g, _check_vertex(g, v), LibIGraph.IGRAPH_OUT, LibIGraph.IGRAPH_LOOPS)[1]
-end
+Graphs.outdegree(g::IGraph, v::Integer) =
+    LibIGraph.degree_1(g, _check_vertex(g, v), LibIGraph.IGRAPH_OUT, LibIGraph.IGRAPH_LOOPS)[1]
 
-function Graphs.has_self_loops(g::IGraph)
-    res = Ref{LibIGraph.igraph_bool_t}()
-    LibIGraph.igraph_has_loop(g.objref, res)
-    return Bool(res[])
-end
+Graphs.has_self_loops(g::IGraph) = LibIGraph.has_loop(g)
 
 Graphs.num_self_loops(g::IGraph) =
     count(e -> Graphs.src(e) == Graphs.dst(e), Graphs.edges(g))
 
+# Bulk conversion avoids one C allocation/call per edge in either direction.
 function Graphs.SimpleGraphs.SimpleGraph(g::IGraph{false})
     result = Graphs.SimpleGraphs.SimpleGraph{Int}(Graphs.nv(g))
-    for e in Graphs.edges(g)
-        Graphs.add_edge!(result, Graphs.src(e), Graphs.dst(e))
+    edge_data = IGVectorInt()
+    LibIGraph.get_edgelist(g, edge_data, false)
+    data = Vector(edge_data)
+    for i in 1:2:length(data)
+        Graphs.add_edge!(result, data[i] + 1, data[i + 1] + 1)
     end
     return result
 end
 
 function Graphs.SimpleGraphs.SimpleDiGraph(g::IGraph{true})
     result = Graphs.SimpleGraphs.SimpleDiGraph{Int}(Graphs.nv(g))
-    for e in Graphs.edges(g)
-        Graphs.add_edge!(result, Graphs.src(e), Graphs.dst(e))
+    edge_data = IGVectorInt()
+    LibIGraph.get_edgelist(g, edge_data, false)
+    data = Vector(edge_data)
+    for i in 1:2:length(data)
+        Graphs.add_edge!(result, data[i] + 1, data[i + 1] + 1)
     end
     return result
 end
@@ -145,20 +173,22 @@ end
 function IGraph(g::Graphs.AbstractSimpleGraph)
     n = Graphs.nv(g)
     directed = Graphs.is_directed(g)
-    edges_vec = LibIGraph.igraph_int_t[]
-    sizehint!(edges_vec, 2 * Graphs.ne(g))
+    edge_data = Vector{LibIGraph.igraph_int_t}(undef, 2 * Graphs.ne(g))
+    i = 1
     for e in Graphs.edges(g)
-        push!(edges_vec, Graphs.src(e) - 1)
-        push!(edges_vec, Graphs.dst(e) - 1)
+        edge_data[i] = Graphs.src(e) - 1
+        edge_data[i + 1] = Graphs.dst(e) - 1
+        i += 2
     end
-    vint = IGVectorInt(edges_vec)
-    ig = IGraph(_uninitialized=Val(true), directed=directed)
-    LibIGraph.igraph_create(ig.objref, vint.objref, n, directed)
-    return ig
+
+    c_edges = IGVectorInt(edge_data)
+    result = IGraph(_uninitialized=Val(true), directed=directed)
+    LibIGraph.create(result, c_edges, n, directed)
+    return result
 end
 
 function Base.copy(g::IGraph{Directed}) where {Directed}
     result = IGraph(_uninitialized=Val(true), directed=Directed)
-    LibIGraph.igraph_copy(result.objref, g.objref)
+    LibIGraph.copy(result, g)
     return result
 end
