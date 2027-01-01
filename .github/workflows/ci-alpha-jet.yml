@@ -1,4 +1,4 @@
-name: CI-nightly
+name: Julia alpha and JET on stable
 on:
   push:
     branches: [master, main]
