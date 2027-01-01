@@ -53,14 +53,16 @@ end
 
 Return the igraph modularity matrix for `g` as a Julia matrix.
 
-The graph may be directed or undirected. `weights`, when supplied, must
-contain one finite non-negative value per edge.
+The graph must be undirected. `weights`, when supplied, must contain one
+finite non-negative value per edge.
 """
 function modularity_matrix(
     g::Graphs.AbstractGraph;
     resolution::Real=1.0,
     weights=nothing,
 )
+    Graphs.is_directed(g) &&
+        throw(ArgumentError("the igraph modularity-matrix implementation currently requires an undirected graph"))
     resolution = Float64(resolution)
     isfinite(resolution) && resolution > 0 ||
         throw(ArgumentError("resolution must be finite and positive"))
@@ -83,20 +85,13 @@ function _to_igraph(g::IGraph)
 end
 
 function _to_igraph(g::Graphs.AbstractGraph)
-    n = Graphs.nv(g)
-    directed = Graphs.is_directed(g)
-    edge_data = Vector{LibIGraph.igraph_int_t}(undef, 2 * Graphs.ne(g))
-    i = 1
+    Graphs.is_directed(g) &&
+        throw(ArgumentError("the current IGraph constructor supports undirected graphs only"))
+    simple = Graphs.SimpleGraph(Graphs.nv(g))
     for e in Graphs.edges(g)
-        edge_data[i] = Graphs.src(e) - 1
-        edge_data[i + 1] = Graphs.dst(e) - 1
-        i += 2
+        Graphs.add_edge!(simple, Graphs.src(e), Graphs.dst(e))
     end
-
-    c_edges = IGVectorInt(edge_data)
-    result = IGraph(_uninitialized=Val(true), directed=directed)
-    LibIGraph.create(result, c_edges, n, directed)
-    return result
+    return IGraph(simple)
 end
 
 function _algorithm_weights(g::IGraph, weights)
