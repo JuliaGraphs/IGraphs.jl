@@ -8,7 +8,7 @@ import GraphsOptim: maximum_weight_clique, min_vertex_cover, shortest_path
 function _undirected_igraph(g::Graphs.AbstractGraph)
     Graphs.is_directed(g) &&
         throw(ArgumentError("this igraph optimization method currently supports undirected graphs only"))
-    return g isa IGraphs.IGraph ? g : IGraphs.IGraph(Graphs.SimpleGraph(g))
+    return IGraphs._to_igraph(g)
 end
 
 function _vector_list_values(list::IGraphs.IGVectorIntList)
@@ -43,6 +43,8 @@ function maximum_weight_clique(
         throw(ArgumentError("maximum clique dispatch does not support self-loops"))
     length(vertex_weights) == Graphs.nv(g) ||
         throw(DimensionMismatch("one vertex weight is required per vertex"))
+    vertex_weights isa AbstractVector{<:Real} ||
+        throw(ArgumentError("vertex weights must be a real-valued vector"))
     all(isfinite, vertex_weights) ||
         throw(ArgumentError("vertex weights must be finite"))
 
@@ -110,8 +112,8 @@ The graph must be undirected and all edge costs must be finite and non-negative.
 """
 function shortest_path(
     g::Graphs.AbstractGraph,
-    source::Int,
-    target::Int,
+    source::Integer,
+    target::Integer,
     edge_cost::AbstractMatrix,
     ::IGraphs.IGraphAlg;
     integer::Bool=true,
@@ -140,7 +142,7 @@ function shortest_path(
     path = IGraphs.IGVectorInt()
     edge_path = IGraphs.IGVectorInt()
     IGraphs.LibIGraph.get_shortest_path_dijkstra(
-        ig, path, edge_path, source - 1, target - 1, weights, IGraphs.LibIGraph.IGRAPH_ALL
+        ig, path, edge_path, Int(source - 1), Int(target - 1), weights, IGraphs.LibIGraph.IGRAPH_ALL
     )
     result = Vector(path) .+ 1
     isempty(result) && source != target &&
