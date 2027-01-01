@@ -11,7 +11,8 @@ export LibIGraph, IGraph, IGraphException,
     IGAdjList,
     IGNull,
     IGraphAlg,
-    igraphalg_methods
+    igraphalg_methods,
+    community_leiden, modularity_matrix
 
 const last_thrown_error_ref = Ref{Any}() # TODO make this thread safe
 
@@ -27,6 +28,7 @@ include("array_api.jl")
 include("init.jl")
 
 include("graph_api_extensions.jl")
+include("algorithms.jl")
 
 end
 
